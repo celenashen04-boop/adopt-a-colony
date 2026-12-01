@@ -104,9 +104,10 @@ function useObjectUrl(blob) {
 }
 
 export function MediaItem({ item, controls = true, className }) {
-  const blobUrl = useObjectUrl(item.type === "video" ? item.blob : null);
+  const blobUrl = useObjectUrl(item.type === "video" && !item.src ? item.blob : null);
   if (item.type === "video") {
-    return blobUrl ? <video className={className} src={blobUrl} controls={controls} playsInline muted={!controls} preload="metadata" /> : null;
+    const src = item.src || blobUrl;
+    return src ? <video className={className} src={src} controls={controls} playsInline muted={!controls} preload="metadata" /> : null;
   }
   return <img className={className} src={item.src} alt="" />;
 }

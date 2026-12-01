@@ -20,7 +20,7 @@ export default function CheckInScreen({ params, back }) {
   const mediaInput = useId();
   if (!nest) return null;
 
-  const MAX_VIDEO = 100 * 1024 * 1024;
+  const MAX_VIDEO = 50 * 1024 * 1024;
   async function addMedia(e) {
     const files = [...(e.target.files || [])];
     e.target.value = "";
@@ -30,7 +30,7 @@ export default function CheckInScreen({ params, back }) {
     for (const f of files) {
       if (f.type.startsWith("video/")) {
         if (f.size > MAX_VIDEO) {
-          setError(`${f.name} is over 100 MB. Trim it and try again.`);
+          setError(`${f.name} is over 50 MB. Trim it and try again.`);
           continue;
         }
         added.push({ id: uid(), type: "video", blob: f });

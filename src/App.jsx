@@ -6,6 +6,7 @@ import ColonyScreen from "./screens/ColonyScreen.jsx";
 import CheckInScreen from "./screens/CheckInScreen.jsx";
 import ShelterScreen from "./screens/ShelterScreen.jsx";
 import IntroScreen, { INTRO_SEEN_KEY } from "./screens/IntroScreen.jsx";
+import { useStore } from "./lib/store.jsx";
 
 // Map is the only root screen; everything else slides in from the right
 // on a stack and slides back out when closed.
@@ -34,6 +35,19 @@ function useFrameScale() {
     return () => window.removeEventListener("resize", update);
   }, []);
   return scale;
+}
+
+function SyncError() {
+  const { error, clearError } = useStore();
+  if (!error) return null;
+  return (
+    <div className="toast" role="alert">
+      <p>{error}</p>
+      <button type="button" aria-label="Dismiss" onClick={clearError}>
+        ×
+      </button>
+    </div>
+  );
 }
 
 export default function App() {
@@ -97,6 +111,7 @@ export default function App() {
   return (
     <div className="stage" style={{ "--frame-scale": scale }}>
       <div className="phone">
+        <SyncError />
         <div className="root-layer" aria-hidden={covered} inert={covered}>
           <MapScreen go={go} />
         </div>

@@ -21,6 +21,20 @@ cp .env.example .env   # then set ANTHROPIC_API_KEY
 
 Without a key, the photo step says identification isn't set up, and you can still mark the nest.
 
+## Shared map (Supabase)
+
+Without Supabase, every nest and photo is saved only on the phone that made it. With it, everyone sees the same map, and new nests and check-ins appear on other phones live.
+
+1. Create a free project at [supabase.com](https://supabase.com).
+2. In the dashboard open **SQL Editor**, paste `supabase/schema.sql`, and run it. Optionally run `supabase/seed.sql` for a few sample nests.
+3. Open **Authentication → Sign In / Providers** and turn on **Allow anonymous sign-ins**. Each phone then gets its own account without a sign-up form.
+4. Open **Project Settings → API** and copy the **Project URL** and **anon public** key into `.env` as `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY`.
+5. Restart `npm run dev`.
+
+What's stored: nests (name, location, species, status, shelter), check-ins (note, observations), and their photos/videos in a public `nest-media` bucket (50 MB per file). Anyone can view; only a nest's guardian can post check-ins or edit it; anyone signed in can adopt an unclaimed nest. The anon key is safe in the browser because these rules are enforced in the database. Data saved in local mode is not copied over.
+
+Note: anonymous accounts live in the browser. Clearing site data or switching phones starts a new account, and the old nests stay on the map without a guardian you can act as.
+
 ## What's in it
 
 The map is the only root screen; everything else slides in from the right.
@@ -34,5 +48,5 @@ The map is the only root screen; everything else slides in from the right.
 
 ## Notes
 
-- Data (including photos) is stored on the device in IndexedDB. There is no backend or shared map yet, so other people's colonies are sample data, and "flagged for grounds staff" is recorded in the log but not sent anywhere.
+- Without Supabase, data (including photos) is stored on the device in IndexedDB and other people's nests are sample data.
 - Map tiles come from tile.openstreetmap.org, which suits development and demos; use a tile provider with a key for real traffic.
