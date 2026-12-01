@@ -530,3 +530,10 @@ select.input { background-image: linear-gradient(45deg, transparent 50%, var(--i
 }
 .toast p { flex: 1; }
 .toast button { width: 44px; height: 32px; flex-shrink: 0; border: none; background: none; color: var(--bg); font-size: 18px; }
+
+/* Empty placeholder (shelter guide) */
+.placeholder {
+  min-height: 360px; display: grid; place-items: center;
+  border: 1.5px dashed var(--muted); background: var(--sand); text-align: center; padding: 24px;
+}
+.placeholder__title { font-size: 14px; font-weight: 700; color: var(--muted); }
