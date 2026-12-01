@@ -66,6 +66,17 @@ function FilterPill({ hidden, onToggle }) {
       return false;
     }
   });
+  // Seen once = done: mark it the first time it shows, so it won't return
+  // on the next visit even if it was never dismissed.
+  useEffect(() => {
+    if (!tip) return;
+    try {
+      localStorage.setItem(TIP_KEY, "1");
+    } catch {
+      /* ignore */
+    }
+  }, [tip]);
+
   function dismissTip() {
     setTip(false);
     try {
