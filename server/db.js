@@ -1,0 +1,72 @@
+// Postgres on Railway (DATABASE_URL), or an embedded Postgres (PGlite) on disk
+// for local development when no DATABASE_URL is set. Same SQL for both.
+import pg from "pg";
+
+const SCHEMA = `
+create table if not exists users (
+  id          uuid primary key default gen_random_uuid(),
+  token_hash  text unique not null,
+  created_at  timestamptz not null default now()
+);
+
+create table if not exists nests (
+  id              uuid primary key,
+  num             bigint generated always as identity,
+  name            text not null,
+  lat             double precision not null,
+  lng             double precision not null,
+  place           text,
+  species         text,
+  identification  jsonb,
+  status          text not null check (status in ('adopted', 'unadopted', 'invasive')),
+  guardian_id     uuid references users (id) on delete set null,
+  created_by      uuid references users (id) on delete set null,
+  shelter         boolean not null default false,
+  adopted_at      timestamptz,
+  created_at      timestamptz not null default now()
+);
+
+create table if not exists entries (
+  id            uuid primary key,
+  nest_id       uuid not null references nests (id) on delete cascade,
+  author_id     uuid references users (id) on delete set null,
+  note          text not null default '',
+  observations  jsonb not null default '[]',
+  count         text,
+  created_at    timestamptz not null default now()
+);
+create index if not exists entries_nest_idx on entries (nest_id, created_at desc);
+
+create table if not exists entry_media (
+  id        uuid primary key default gen_random_uuid(),
+  entry_id  uuid not null references entries (id) on delete cascade,
+  type      text not null check (type in ('image', 'video')),
+  file      text not null,
+  position  int not null default 0
+);
+create index if not exists entry_media_entry_idx on entry_media (entry_id, position);
+`;
+
+export async function openDb() {
+  let db;
+  if (process.env.DATABASE_URL) {
+    const ssl = process.env.PGSSL === "1" ? { rejectUnauthorized: false } : undefined;
+    const pool = new pg.Pool({ connectionString: process.env.DATABASE_URL, ssl, max: 10 });
+    db = {
+      kind: "postgres",
+      query: async (text, params) => (await pool.query(text, params)).rows,
+      exec: (sql) => pool.query(sql),
+    };
+  } else {
+    const { PGlite } = await import("@electric-sql/pglite");
+    const dir = process.env.LOCAL_DB_DIR || ".data/pglite";
+    const lite = new PGlite(dir);
+    db = {
+      kind: `pglite (${dir})`,
+      query: async (text, params) => (await lite.query(text, params)).rows,
+      exec: (sql) => lite.exec(sql),
+    };
+  }
+  await db.exec(SCHEMA);
+  return db;
+}

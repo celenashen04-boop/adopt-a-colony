@@ -3,10 +3,10 @@ import { get, set } from "idb-keyval";
 import { seedState } from "../data/seeds.js";
 import * as remote from "./remote.js";
 
-// Two modes:
-// - Shared (Supabase env vars set): nests live online, every phone sees the
-//   same map, and changes from others arrive live.
-// - Local (no env vars): everything stays on this device in IndexedDB.
+// Two modes, picked at startup:
+// - Shared (the API server answers /api/config): nests live in the server's
+//   database, every phone sees the same map, and changes arrive live.
+// - Local (no server): everything stays on this device in IndexedDB.
 const KEY = "adopt-a-colony/state/v1";
 
 function reducer(state, action) {
@@ -50,7 +50,12 @@ function cleanup(state) {
 const StoreContext = createContext(null);
 
 export function StoreProvider({ children }) {
-  return remote.remoteEnabled ? <RemoteProvider>{children}</RemoteProvider> : <LocalProvider>{children}</LocalProvider>;
+  const [shared, setShared] = useState(null);
+  useEffect(() => {
+    remote.detectShared().then(setShared);
+  }, []);
+  if (shared === null) return null;
+  return shared ? <RemoteProvider>{children}</RemoteProvider> : <LocalProvider>{children}</LocalProvider>;
 }
 
 function LocalProvider({ children }) {
@@ -86,12 +91,11 @@ function LocalProvider({ children }) {
 function RemoteProvider({ children }) {
   const [state, local] = useReducer(reducer, { version: 1, nests: [] });
   const [error, setError] = useState(null);
-  const uidRef = useRef(null);
   const pending = useRef(0); // saves in flight: hold live refreshes so uploads don’t flicker
 
   const refresh = useCallback(async () => {
     try {
-      const nests = await remote.fetchNests(uidRef.current);
+      const nests = await remote.fetchNests();
       local({ type: "load", state: { version: 1, nests } });
     } catch (e) {
       setError(`Couldn’t load the map: ${e.message}`);
@@ -100,15 +104,8 @@ function RemoteProvider({ children }) {
 
   useEffect(() => {
     let stop = () => {};
-    (async () => {
-      try {
-        uidRef.current = await remote.ensureUser();
-      } catch (e) {
-        setError("Sign-in failed, so you can view nests but not add them. Turn on Anonymous sign-ins in Supabase.");
-      }
-      await refresh();
-      stop = remote.subscribe(() => pending.current === 0 && refresh());
-    })();
+    refresh();
+    stop = remote.subscribe(() => pending.current === 0 && refresh());
     return () => stop();
   }, [refresh]);
 
@@ -116,12 +113,10 @@ function RemoteProvider({ children }) {
   const dispatch = useCallback(
     (action) => {
       local(action);
-      const uid = uidRef.current;
       const run = async () => {
-        if (!uid) throw new Error("Not signed in.");
-        if (action.type === "addNest") await remote.insertNest(uid, action.nest);
-        else if (action.type === "addEntry") await remote.insertEntry(uid, action.id, action.entry);
-        else if (action.type === "updateNest") await remote.updateNest(uid, action.id, action.patch);
+        if (action.type === "addNest") await remote.insertNest(action.nest);
+        else if (action.type === "addEntry") await remote.insertEntry(action.id, action.entry);
+        else if (action.type === "updateNest") await remote.updateNest(action.id, action.patch);
       };
       pending.current += 1;
       run()

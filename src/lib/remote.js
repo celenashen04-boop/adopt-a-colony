@@ -1,153 +1,114 @@
-import { createClient } from "@supabase/supabase-js";
+// Shared data through the app's own API server (Railway in production).
+// If the server isn't reachable, the app falls back to on-device storage.
 
-// Shared database (Supabase). Turned on when both env vars are set in .env;
-// otherwise the app keeps everything on the device as before.
-const URL = import.meta.env.VITE_SUPABASE_URL;
-const KEY = import.meta.env.VITE_SUPABASE_ANON_KEY;
+const TOKEN_KEY = "adopt-a-nest/device-token";
 
-export const remoteEnabled = Boolean(URL && KEY);
-export const supabase = remoteEnabled ? createClient(URL, KEY) : null;
-
-const BUCKET = "nest-media";
-const publicUrl = (path) => supabase.storage.from(BUCKET).getPublicUrl(path).data.publicUrl;
-
-// Each phone gets its own account without a sign-up form (anonymous sign-in).
-export async function ensureUser() {
-  const { data } = await supabase.auth.getSession();
-  if (data.session?.user) return data.session.user.id;
-  const { data: signed, error } = await supabase.auth.signInAnonymously();
-  if (error) throw error;
-  return signed.user.id;
+// Random secret that identifies this browser to the server (no sign-up).
+function deviceToken() {
+  let t = null;
+  try {
+    t = localStorage.getItem(TOKEN_KEY);
+  } catch {
+    /* ignore */
+  }
+  if (!t) {
+    const bytes = crypto.getRandomValues(new Uint8Array(32));
+    t = [...bytes].map((b) => b.toString(16).padStart(2, "0")).join("");
+    try {
+      localStorage.setItem(TOKEN_KEY, t);
+    } catch {
+      /* ignore */
+    }
+  }
+  return t;
 }
 
-function toEntry(e) {
-  return {
-    id: e.id,
-    date: Date.parse(e.created_at),
-    photo: null,
-    note: e.note || "",
-    observations: e.observations || [],
-    count: e.count,
-    media: (e.entry_media || [])
-      .slice()
-      .sort((a, b) => a.position - b.position)
-      .map((m) => ({ id: m.id, type: m.type, src: publicUrl(m.path) })),
-  };
+async function api(path, { method = "GET", json, body, headers = {} } = {}) {
+  const res = await fetch(path, {
+    method,
+    headers: {
+      Authorization: `Bearer ${deviceToken()}`,
+      ...(json ? { "Content-Type": "application/json" } : {}),
+      ...headers,
+    },
+    body: json ? JSON.stringify(json) : body,
+  });
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) throw new Error(data.error || `HTTP ${res.status}`);
+  return data;
 }
 
-function toNest(n, uid) {
-  return {
-    id: n.id,
-    num: n.num,
-    name: n.name,
-    lat: n.lat,
-    lng: n.lng,
-    place: n.place,
-    species: n.species,
-    identification: n.identification,
-    status: n.status,
-    guardian: n.guardian_id ? (n.guardian_id === uid ? "me" : "other") : null,
-    loggedByMe: Boolean(uid && n.created_by === uid),
-    shelter: n.shelter,
-    createdAt: Date.parse(n.adopted_at || n.created_at),
-    entries: (n.entries || []).map(toEntry).sort((a, b) => b.date - a.date),
-  };
+// A few quick retries cover the API server still starting up in development.
+export async function detectShared(tries = 4) {
+  for (let i = 0; i < tries; i++) {
+    try {
+      const res = await fetch("/api/config", { cache: "no-store" });
+      if (res.ok) return Boolean((await res.json()).shared);
+      if (res.status !== 502 && res.status !== 503 && res.status !== 504) return false;
+    } catch {
+      /* not reachable yet */
+    }
+    await new Promise((r) => setTimeout(r, 600));
+  }
+  return false;
 }
 
-export async function fetchNests(uid) {
-  const { data, error } = await supabase
-    .from("nests")
-    .select("*, entries(*, entry_media(*))")
-    .order("num", { ascending: true });
-  if (error) throw error;
-  return data.map((n) => toNest(n, uid));
-}
+export const fetchNests = () => api("/api/nests");
 
 // Refetch whenever anyone changes nests, check-ins or media.
 export function subscribe(onChange) {
   let t;
-  const kick = () => {
+  const es = new EventSource("/api/events");
+  es.addEventListener("change", () => {
     clearTimeout(t);
-    t = setTimeout(onChange, 300);
-  };
-  const channel = supabase
-    .channel("nest-map")
-    .on("postgres_changes", { event: "*", schema: "public", table: "nests" }, kick)
-    .on("postgres_changes", { event: "*", schema: "public", table: "entries" }, kick)
-    .on("postgres_changes", { event: "*", schema: "public", table: "entry_media" }, kick)
-    .subscribe();
+    t = setTimeout(onChange, 250);
+  });
   return () => {
     clearTimeout(t);
-    supabase.removeChannel(channel);
+    es.close();
   };
 }
 
-const EXT = { "image/jpeg": "jpg", "image/png": "png", "image/webp": "webp", "video/mp4": "mp4", "video/quicktime": "mov", "video/webm": "webm" };
-
-async function uploadItem(uid, entryId, item, i) {
-  const blob = item.type === "video" ? item.blob : await (await fetch(item.src)).blob();
-  const type = blob.type || (item.type === "video" ? "video/mp4" : "image/jpeg");
-  const path = `${uid}/${entryId}/${i}.${EXT[type] || "bin"}`;
-  const { error } = await supabase.storage.from(BUCKET).upload(path, blob, { contentType: type, upsert: false });
-  if (error) throw error;
-  return path;
-}
-
-export async function insertEntry(uid, nestId, entry) {
-  const { error } = await supabase.from("entries").insert({
-    id: entry.id,
-    nest_id: nestId,
-    author_id: uid,
-    note: entry.note || "",
-    observations: entry.observations || [],
-    count: entry.count ?? null,
+export async function insertEntry(nestId, entry) {
+  await api(`/api/nests/${nestId}/entries`, {
+    method: "POST",
+    json: { id: entry.id, note: entry.note || "", observations: entry.observations || [], count: entry.count ?? null },
   });
-  if (error) throw error;
-
   const items = [];
   if (entry.photo) items.push({ type: "image", src: entry.photo });
   for (const m of entry.media || []) items.push(m);
-  const rows = [];
   for (let i = 0; i < items.length; i++) {
-    const path = await uploadItem(uid, entry.id, items[i], i);
-    rows.push({ entry_id: entry.id, type: items[i].type, path, position: i });
-  }
-  if (rows.length) {
-    const { error: mErr } = await supabase.from("entry_media").insert(rows);
-    if (mErr) throw mErr;
+    const it = items[i];
+    const blob = it.blob || (await (await fetch(it.src)).blob());
+    await api(`/api/entries/${entry.id}/media?position=${i}`, {
+      method: "POST",
+      body: blob,
+      headers: { "Content-Type": blob.type || (it.type === "video" ? "video/mp4" : "image/jpeg") },
+    });
   }
 }
 
-export async function insertNest(uid, nest) {
-  const adopted = nest.status === "adopted";
-  const { error } = await supabase.from("nests").insert({
-    id: nest.id,
-    name: nest.name,
-    lat: nest.lat,
-    lng: nest.lng,
-    place: nest.place,
-    species: nest.species,
-    identification: nest.identification ?? null,
-    status: nest.status,
-    guardian_id: adopted ? uid : null,
-    created_by: uid,
-    shelter: Boolean(nest.shelter),
-    adopted_at: adopted ? new Date().toISOString() : null,
+export async function insertNest(nest) {
+  await api("/api/nests", {
+    method: "POST",
+    json: {
+      id: nest.id,
+      name: nest.name,
+      lat: nest.lat,
+      lng: nest.lng,
+      place: nest.place,
+      species: nest.species,
+      identification: nest.identification ?? null,
+      status: nest.status,
+      shelter: Boolean(nest.shelter),
+    },
   });
-  if (error) throw error;
-  for (const e of nest.entries || []) await insertEntry(uid, nest.id, e);
+  for (const e of nest.entries || []) await insertEntry(nest.id, e);
 }
 
-export async function updateNest(uid, id, patch) {
-  const row = {};
-  if ("shelter" in patch) row.shelter = Boolean(patch.shelter);
-  if (patch.status === "adopted" || patch.guardian === "me") {
-    row.status = "adopted";
-    row.guardian_id = uid;
-    row.adopted_at = new Date().toISOString();
-  }
-  if ("name" in patch) row.name = patch.name;
-  if (!Object.keys(row).length) return;
-  const { error } = await supabase.from("nests").update(row).eq("id", id);
-  if (error) throw error;
+export async function updateNest(id, patch) {
+  const body = {};
+  if (patch.status === "adopted" || patch.guardian === "me") body.adopt = true;
+  if ("shelter" in patch) body.shelter = Boolean(patch.shelter);
+  if (Object.keys(body).length) await api(`/api/nests/${id}`, { method: "PATCH", json: body });
 }

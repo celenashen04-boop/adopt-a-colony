@@ -2,38 +2,43 @@
 
 A React mobile web app for finding, adopting and monitoring native ant nests in Berkeley. It builds on the four app screens from the *Native Ant Civic Services — v2* canvas (map, mark a nest, colony profile, photo check-in) and its four shelter ideas.
 
-## Run
+## Run locally
 
 ```bash
 npm install
 npm run dev
 ```
 
-Open the printed URL. On a desktop the app sits in a fixed 402 × 874 phone frame (scaled down only if the window is too small); on a phone (or any viewport under 520 px wide) it fills the screen. Open the Network URL on your phone (same Wi-Fi) to use the real camera and GPS.
+This starts the API server (port 3001) and the web app (http://localhost:5188) together. Locally the server keeps its database and uploaded photos in `.data/` (an embedded Postgres), so no database setup is needed. Every browser that opens the app shares the same map, and new nests and check-ins appear live.
+
+On a desktop the app sits in a fixed 402 × 874 phone frame (scaled down only if the window is too small); on a phone (or any viewport under 520 px wide) it fills the screen.
 
 ## AI species identification
 
-Photos are sent to Claude (`claude-opus-5-5`) through a small endpoint in the Vite dev/preview server (`server/identify.js`), so the API key never reaches the browser.
+Photos are sent to Claude (`claude-opus-5-5`) by the server (`server/identify.js`), so the API key never reaches the browser. Put `ANTHROPIC_API_KEY` in `.env` locally, or in the Railway service's variables.
 
-```bash
-cp .env.example .env   # then set ANTHROPIC_API_KEY
-```
+## Deploy on Railway
 
-Without a key, the photo step says identification isn't set up, and you can still mark the nest.
+One Railway service runs `server/index.js`, which serves the app, the API, uploaded media and live updates.
 
-## Shared map (Supabase)
+1. In Railway, create a project → **Deploy from GitHub repo** → pick this repo. `railway.json` sets the build (`npm run build`) and start (`npm start`) commands.
+2. In the project, **+ New → Database → PostgreSQL**.
+3. On the app service → **Variables**, add:
+   - `DATABASE_URL` = `${{Postgres.DATABASE_URL}}`
+   - `MEDIA_DIR` = `/data/media`
+   - `ANTHROPIC_API_KEY` = your key
+4. On the app service → **Settings → Volumes**, add a volume mounted at `/data` (keeps photos/videos across deploys).
+5. **Settings → Networking → Generate Domain** to get a public https address. Location and camera work on phones over https.
 
-Without Supabase, every nest and photo is saved only on the phone that made it. With it, everyone sees the same map, and new nests and check-ins appear on other phones live.
+Tables are created automatically on first start.
 
-1. Create a free project at [supabase.com](https://supabase.com).
-2. In the dashboard open **SQL Editor**, paste `supabase/schema.sql`, and run it. Optionally run `supabase/seed.sql` for a few sample nests.
-3. Open **Authentication → Sign In / Providers** and turn on **Allow anonymous sign-ins**. Each phone then gets its own account without a sign-up form.
-4. Open **Project Settings → API** and copy the **Project URL** and **anon public** key into `.env` as `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY`.
-5. Restart `npm run dev`.
+## How sharing works
 
-What's stored: nests (name, location, species, status, shelter), check-ins (note, observations), and their photos/videos in a public `nest-media` bucket (50 MB per file). Anyone can view; only a nest's guardian can post check-ins or edit it; anyone signed in can adopt an unclaimed nest. The anon key is safe in the browser because these rules are enforced in the database. Data saved in local mode is not copied over.
-
-Note: anonymous accounts live in the browser. Clearing site data or switching phones starts a new account, and the old nests stay on the map without a guardian you can act as.
+- Each browser makes a random device key on first launch and sends it with every request; the server stores only its hash. No sign-up.
+- Anyone can view all nests. Only a nest's guardian (or the person who logged it) can post check-ins; only the guardian can mark the shelter; anyone can adopt a nest nobody has adopted.
+- Photos and videos are stored on the server (50 MB per file) and served from `/media/…`.
+- Clearing site data or switching phones gives a new device key, so the old nests can no longer be edited from that browser.
+- If the server can't be reached, the app falls back to saving on the device only.
 
 ## What's in it
 
@@ -48,5 +53,4 @@ The map is the only root screen; everything else slides in from the right.
 
 ## Notes
 
-- Without Supabase, data (including photos) is stored on the device in IndexedDB and other people's nests are sample data.
 - Map tiles come from tile.openstreetmap.org, which suits development and demos; use a tile provider with a key for real traffic.

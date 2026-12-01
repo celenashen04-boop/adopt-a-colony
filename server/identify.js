@@ -1,4 +1,4 @@
-// Dev/preview-server endpoint: POST /api/identify
+// Server endpoint: POST /api/identify
 // Body: { image: <base64 jpeg>, mediaType: "image/jpeg" }
 // Calls Claude with the photo and returns a structured identification.
 import Anthropic from "@anthropic-ai/sdk";
@@ -75,7 +75,8 @@ function send(res, status, body) {
   res.end(JSON.stringify(body));
 }
 
-export function identifyPlugin({ apiKey } = {}) {
+// Connect-style middleware (works in Express). Handles POST /api/identify.
+export function createIdentifyHandler({ apiKey } = {}) {
   let client = null;
   function getClient() {
     if (!client) client = apiKey ? new Anthropic({ apiKey }) : new Anthropic();
@@ -154,13 +155,5 @@ export function identifyPlugin({ apiKey } = {}) {
     }
   }
 
-  return {
-    name: "identify-api",
-    configureServer(server) {
-      server.middlewares.use(handler);
-    },
-    configurePreviewServer(server) {
-      server.middlewares.use(handler);
-    },
-  };
+  return handler;
 }
