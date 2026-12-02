@@ -50,29 +50,6 @@ function SyncError() {
   );
 }
 
-// True while a text field has focus (on-screen keyboard is up). Bottom
-// buttons hide then, so they don't ride up on top of the keyboard.
-const TEXT_TYPES = new Set(["text", "search", "email", "tel", "url", "number", "password"]);
-function isTextField(el) {
-  if (!el) return false;
-  if (el.tagName === "TEXTAREA") return true;
-  return el.tagName === "INPUT" && TEXT_TYPES.has(el.type || "text");
-}
-function useTyping() {
-  const [typing, setTyping] = useState(false);
-  useEffect(() => {
-    const onIn = (e) => setTyping(isTextField(e.target));
-    const onOut = () => setTimeout(() => setTyping(isTextField(document.activeElement)), 0);
-    document.addEventListener("focusin", onIn);
-    document.addEventListener("focusout", onOut);
-    return () => {
-      document.removeEventListener("focusin", onIn);
-      document.removeEventListener("focusout", onOut);
-    };
-  }, []);
-  return typing;
-}
-
 export default function App() {
   // First launch opens the intro on top of the map.
   const [stack, setStack] = useState(() => {
@@ -86,7 +63,6 @@ export default function App() {
   });
   const timers = useRef([]);
   const scale = useFrameScale();
-  const typing = useTyping();
 
   useEffect(() => () => timers.current.forEach(clearTimeout), []);
 
@@ -134,7 +110,7 @@ export default function App() {
 
   return (
     <div className="stage" style={{ "--frame-scale": scale }}>
-      <div className={`phone ${typing ? "is-typing" : ""}`}>
+      <div className="phone">
         <SyncError />
         <div className="root-layer" aria-hidden={covered} inert={covered}>
           <MapScreen go={go} />

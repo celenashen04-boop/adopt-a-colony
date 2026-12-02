@@ -558,5 +558,6 @@ select.input { background-image: linear-gradient(45deg, transparent 50%, var(--i
 .loc-msg { max-width: 220px; padding: 8px 10px; background: var(--ink); color: var(--bg); font-size: 12px; line-height: 1.4; }
 .loc-inline { margin-top: -2px; }
 
-/* Keyboard open: keep bottom action buttons off the keyboard */
-.phone.is-typing .footer-cta { display: none; }
+/* Action button at the end of a form (Mark a nest, check-in) */
+.form-cta { margin-top: 8px; padding-bottom: calc(var(--safe-bottom) + 12px); }
+.scroll input, .scroll textarea { scroll-margin-block: 96px; }

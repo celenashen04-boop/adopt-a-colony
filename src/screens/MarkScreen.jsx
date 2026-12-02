@@ -188,8 +188,9 @@ export default function MarkScreen({ params = {}, back, replace, go }) {
         )}
 
         {error && <p className="error" role="alert">{error}</p>}
-      </div>
-      <div className="footer-cta stack-8">
+
+        {/* In the page flow (not pinned), so the keyboard never pushes it up. */}
+        <div className="form-cta stack-8">
         {!photo && (
           <p id="mark-needs-photo" className="muted-12 footer-hint">
             Add a photo to continue.
@@ -204,6 +205,7 @@ export default function MarkScreen({ params = {}, back, replace, go }) {
         >
           {invasive ? "Log invasive sighting" : mode === "adopt" ? "Adopt this nest" : "Log this nest"}
         </button>
+        </div>
       </div>
     </div>
   );

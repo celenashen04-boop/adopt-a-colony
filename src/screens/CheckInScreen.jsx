@@ -145,12 +145,14 @@ export default function CheckInScreen({ params, back }) {
         </label>
 
         {error && <p className="error" role="alert">{error}</p>}
-      </div>
-      <div className="footer-cta stack-8">
+
+        {/* In the page flow (not pinned), so the keyboard never pushes it up. */}
+        <div className="form-cta stack-8">
         <p className="muted-12 footer-hint">Saved to this nest’s photo diary. Your newest photo becomes its cover.</p>
         <button type="button" className="btn btn--accent" onClick={post}>
           Post check-in
         </button>
+        </div>
       </div>
     </div>
   );
