@@ -1,9 +1,9 @@
-import { useId, useState } from "react";
+import { useState } from "react";
 import { fileToJpeg } from "../lib/image.js";
 import { MediaItem, latestImage } from "../components/Overlays.jsx";
 import { useStore, uid } from "../lib/store.jsx";
 import { TopBar } from "../components/Common.jsx";
-import { IconCamera } from "../components/Icons.jsx";
+import { CameraBox } from "../components/Camera.jsx";
 import { COUNTS, OBSERVATIONS } from "../lib/format.js";
 
 export default function CheckInScreen({ params, back }) {
@@ -17,13 +17,10 @@ export default function CheckInScreen({ params, back }) {
   const [media, setMedia] = useState([]);
   const [shelterBuilt, setShelterBuilt] = useState(false);
   const [adding, setAdding] = useState(false);
-  const mediaInput = useId();
   if (!nest) return null;
 
   const MAX_VIDEO = 50 * 1024 * 1024;
-  async function addMedia(e) {
-    const files = [...(e.target.files || [])];
-    e.target.value = "";
+  async function addMedia(files) {
     if (!files.length) return;
     setAdding(true);
     const added = [];
@@ -62,25 +59,22 @@ export default function CheckInScreen({ params, back }) {
       <TopBar title={`Check In on ${nest.name}`} onBack={back} backLabel="Back to nest" />
       <div className="scroll pad stack-16">
         <section className="stack-8">
-          {/* One capture box: take or pick several photos/videos; they line up below. */}
-          <div className="capture" style={{ height: 220 }}>
-            {media[0] ? (
-              <MediaItem key={media[0].id} item={media[0]} controls={false} className="capture__img" />
-            ) : (
-              <>
-                {lastPhoto && <img className="capture__ghost" src={lastPhoto} alt="" aria-hidden="true" />}
-                <div className="capture__ring" aria-hidden="true" />
-                <p className="capture__hint">
-                  {lastPhoto ? "Line up with last week’s photo (ghosted)" : "Center the nest entrance in the circle"}
-                </p>
-              </>
-            )}
-            <label htmlFor={mediaInput} className={`capture__btn ${media.length ? "capture__btn--small" : ""}`}>
-              <IconCamera width={18} height={18} />
-              {adding ? "Adding…" : media.length ? "Add more" : "Take or choose photos"}
-            </label>
-            <input id={mediaInput} type="file" accept="image/*,video/*" multiple className="sr-only" onChange={addMedia} />
-          </div>
+          {/* Live camera: each shutter press adds a photo; library picks add photos/videos. They line up below. */}
+          <CameraBox
+            photo={null}
+            onShot={(src) => {
+              setMedia((m) => [...m, { id: uid(), type: "image", src }]);
+              setError("");
+            }}
+            onFiles={addMedia}
+            ghost={media.length ? null : lastPhoto}
+            hint={lastPhoto && !media.length ? "Line up with last week’s photo (ghosted)" : "Center the nest entrance in the circle"}
+            accept="image/*,video/*"
+            multiple
+            chooseLabel="Choose photos or videos"
+            busy={adding}
+            height={240}
+          />
           {media.length > 0 && (
             <ul className="media-row" aria-label="Added photos and videos">
               {media.map((m, i) => (

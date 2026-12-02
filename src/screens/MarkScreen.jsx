@@ -5,6 +5,7 @@ import { identifyAnt } from "../lib/identify.js";
 import { BERKELEY, TILE_ATTR, TILE_URL } from "../components/pins.js";
 import { IdResult, PhotoCapture, TopBar } from "../components/Common.jsx";
 import { IconLocate } from "../components/Icons.jsx";
+import { getLocation } from "../lib/location.js";
 
 function PickerEvents({ onMove }) {
   useMapEvents({
@@ -16,29 +17,26 @@ function PickerEvents({ onMove }) {
   return null;
 }
 
-function UseMyLocation({ onFound }) {
+function UseMyLocation({ onFound, onError }) {
   const map = useMap();
-  const [msg, setMsg] = useState("");
+  const [busy, setBusy] = useState(false);
   return (
     <button
       type="button"
       className="picker__gps"
       onClick={() => {
-        if (!navigator.geolocation) return setMsg("Unavailable");
-        setMsg("Locating…");
-        navigator.geolocation.getCurrentPosition(
-          (p) => {
-            const ll = [p.coords.latitude, p.coords.longitude];
+        setBusy(true);
+        onError("");
+        getLocation()
+          .then((ll) => {
             map.setView(ll, 18);
             onFound(ll);
-            setMsg("");
-          },
-          () => setMsg("Location blocked"),
-          { enableHighAccuracy: true, timeout: 10000 },
-        );
+          })
+          .catch((e) => onError(e.message))
+          .finally(() => setBusy(false));
       }}
     >
-      <IconLocate width={16} height={16} /> {msg || "Use my location"}
+      <IconLocate width={16} height={16} /> {busy ? "Locating…" : "Use my location"}
     </button>
   );
 }
@@ -52,6 +50,7 @@ export default function MarkScreen({ params = {}, back, replace, go }) {
   const [mode, setMode] = useState("adopt");
   const [name, setName] = useState("");
   const [shelterBuilt, setShelterBuilt] = useState(false);
+  const [locError, setLocError] = useState("");
   const [error, setError] = useState("");
   const runId = useRef(0);
 
@@ -141,10 +140,11 @@ export default function MarkScreen({ params = {}, back, replace, go }) {
             <MapContainer center={pos} zoom={17} zoomControl={false} className="picker__map" attributionControl={false}>
               <TileLayer url={TILE_URL} attribution={TILE_ATTR} />
               <PickerEvents onMove={setPos} />
-              <UseMyLocation onFound={setPos} />
+              <UseMyLocation onFound={setPos} onError={setLocError} />
             </MapContainer>
             <div className="picker__pin" aria-hidden="true"><div className="pin pin--mine" /></div>
           </div>
+          {locError && <p className="muted-12 loc-inline" role="status">{locError}</p>}
         </section>
 
         {!invasive ? (

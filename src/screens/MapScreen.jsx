@@ -1,34 +1,16 @@
 import { useEffect, useRef, useState } from "react";
-import { MapContainer, Marker, TileLayer, useMapEvents } from "react-leaflet";
+import { CircleMarker, MapContainer, Marker, TileLayer, useMapEvents } from "react-leaflet";
 import { useStore } from "../lib/store.jsx";
 import { BERKELEY, TILE_ATTR, TILE_URL, pinIcon, pinKind } from "../components/pins.js";
 import { IconBook, IconLocate, IconPlus } from "../components/Icons.jsx";
 import { pad3 } from "../lib/format.js";
 import MyColonies from "./ColoniesScreen.jsx";
 import BottomSheet from "../components/BottomSheet.jsx";
+import { getLocation, kmBetween } from "../lib/location.js";
 
-function LocateButton({ map }) {
-  const [state, setState] = useState("idle");
-  function locate() {
-    if (!map) return;
-    if (!navigator.geolocation) return setState("error");
-    setState("busy");
-    navigator.geolocation.getCurrentPosition(
-      (p) => {
-        map.flyTo([p.coords.latitude, p.coords.longitude], 17);
-        setState("idle");
-      },
-      () => setState("error"),
-      { enableHighAccuracy: true, timeout: 10000 },
-    );
-  }
+function LocateButton({ onLocate, busy }) {
   return (
-    <button
-      type="button"
-      className={`map-locate ${state === "busy" ? "is-busy" : ""}`}
-      aria-label={state === "error" ? "Location unavailable, try again" : "Show my location"}
-      onClick={locate}
-    >
+    <button type="button" className={`map-locate ${busy ? "is-busy" : ""}`} aria-label="Show my location" onClick={onLocate}>
       <IconLocate width={20} height={20} />
     </button>
   );
@@ -144,6 +126,40 @@ function FilterPill({ hidden, onToggle }) {
 export default function MapScreen({ go }) {
   const { state } = useStore();
   const [map, setMap] = useState(null);
+  const [me, setMe] = useState(null); // the user's position, once known
+  const [locBusy, setLocBusy] = useState(false);
+  const [locMsg, setLocMsg] = useState("");
+
+  // Ask for location as soon as the app opens (the browser shows its prompt
+  // the first time). Centre on the user only if they're near the nests.
+  useEffect(() => {
+    if (!map) return;
+    getLocation()
+      .then((ll) => {
+        setMe(ll);
+        if (kmBetween(ll, BERKELEY) < 25) map.setView(ll, 16);
+      })
+      .catch(() => {});
+  }, [map]);
+
+  useEffect(() => {
+    if (!locMsg) return;
+    const t = setTimeout(() => setLocMsg(""), 6000);
+    return () => clearTimeout(t);
+  }, [locMsg]);
+
+  function locate() {
+    if (!map) return;
+    setLocBusy(true);
+    getLocation()
+      .then((ll) => {
+        setMe(ll);
+        map.flyTo(ll, 17);
+        setLocMsg("");
+      })
+      .catch((e) => setLocMsg(e.message))
+      .finally(() => setLocBusy(false));
+  }
   const [center, setCenter] = useState(BERKELEY);
   const [hidden, setHidden] = useState(() => new Set());
   const toggleKind = (kind) =>
@@ -175,6 +191,14 @@ export default function MapScreen({ go }) {
               eventHandlers={{ click: () => go("colony", { id: n.id }) }}
             />
           ))}
+          {me && (
+            <CircleMarker
+              center={me}
+              radius={8}
+              pathOptions={{ color: "#fbfaf7", weight: 3, fillColor: "#2e6b8a", fillOpacity: 1 }}
+              interactive={false}
+            />
+          )}
           <CenterTracker onMove={setCenter} />
         </MapContainer>
 
@@ -189,7 +213,12 @@ export default function MapScreen({ go }) {
             <>
               <p className="map-attr" dangerouslySetInnerHTML={{ __html: TILE_ATTR }} />
               <div className="map-actions">
-                <LocateButton map={map} />
+                {locMsg && (
+                  <p className="loc-msg" role="status">
+                    {locMsg}
+                  </p>
+                )}
+                <LocateButton onLocate={locate} busy={locBusy} />
                 <button type="button" className="fab" onClick={() => go("mark", { center })}>
                   <IconPlus width={18} height={18} /> Mark a nest
                 </button>

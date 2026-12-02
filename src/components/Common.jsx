@@ -1,6 +1,4 @@
-import { useId, useRef, useState } from "react";
-import { IconBack, IconCamera, IconSpark } from "./Icons.jsx";
-import { fileToJpeg } from "../lib/image.js";
+import { IconBack, IconSpark } from "./Icons.jsx";
 import { titleCase } from "../lib/format.js";
 
 export function TopBar({ title, onBack, backLabel = "Back", right }) {
@@ -15,50 +13,7 @@ export function TopBar({ title, onBack, backLabel = "Back", right }) {
   );
 }
 
-// Camera / photo-library capture with the dashed "centre the entrance" guide.
-export function PhotoCapture({ photo, onPhoto, hint, caption, ghost, height = 220 }) {
-  const inputId = useId();
-  const [busy, setBusy] = useState(false);
-  const inputRef = useRef(null);
-
-  async function onChange(e) {
-    const file = e.target.files?.[0];
-    e.target.value = "";
-    if (!file) return;
-    setBusy(true);
-    try {
-      onPhoto(await fileToJpeg(file));
-    } finally {
-      setBusy(false);
-    }
-  }
-
-  return (
-    <div className="capture" style={{ height }}>
-      {photo ? (
-        <img className="capture__img" src={photo} alt="Your photo of the nest" />
-      ) : (
-        ghost && <img className="capture__ghost" src={ghost} alt="" aria-hidden="true" />
-      )}
-      {!photo && <div className="capture__ring" aria-hidden="true" />}
-      {hint && !photo && <p className="capture__hint">{hint}</p>}
-      {caption && <p className="capture__caption">{caption}</p>}
-      <input
-        ref={inputRef}
-        id={inputId}
-        type="file"
-        accept="image/*"
-        capture="environment"
-        className="sr-only"
-        onChange={onChange}
-      />
-      <label htmlFor={inputId} className={`capture__btn ${photo ? "capture__btn--small" : ""}`}>
-        <IconCamera width={18} height={18} />
-        {busy ? "Processing…" : photo ? "Retake" : "Take or choose photo"}
-      </label>
-    </div>
-  );
-}
+export { PhotoCapture } from "./Camera.jsx";
 
 const CONF = { high: "High confidence", medium: "Medium confidence", low: "Low confidence" };
 
