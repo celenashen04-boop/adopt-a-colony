@@ -16,6 +16,8 @@ export async function identifyAnt(photo, where) {
     });
     const body = await res.json().catch(() => ({}));
     if (res.ok) return normalize(body);
+    // 404/405: this copy of the app runs without its server (e.g. a static-only host).
+    if (res.status === 404 || res.status === 405) return unavailable("no_server");
     return unavailable(body.error || `http_${res.status}`);
   } catch {
     return unavailable("offline");
@@ -41,6 +43,7 @@ const UNAVAILABLE_COPY = {
   no_api_key: "Photo ID isn’t set up on this server yet (no API key). You can still mark the nest.",
   rate_limited: "Too many photos at once. Wait a moment and try again.",
   offline: "You’re offline. You can still mark the nest and identify it later.",
+  no_server: "Photo ID isn’t available on this version of the app yet. You can still mark the nest.",
 };
 
 function unavailable(error) {

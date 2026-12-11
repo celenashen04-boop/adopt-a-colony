@@ -35,7 +35,7 @@ export default function KitScreen({ back }) {
     if (!f.address1.trim()) return setError(ERRORS.bad_address);
     if (!f.city.trim()) return setError(ERRORS.bad_city);
     if (!/^\d{5}(-\d{4})?$/.test(f.zip.trim())) return setError(ERRORS.bad_zip);
-    if (mode !== "shared") return setError("Kit requests need a connection to the Adopt a Nest server. Try again when you’re online.");
+    if (mode !== "shared") return setError("Kit requests aren’t open on this version of the app yet. You can download the laser-cut files instead.");
     setBusy(true);
     try {
       const body = Object.fromEntries(Object.entries(f).map(([k, v]) => [k, v.trim()]));

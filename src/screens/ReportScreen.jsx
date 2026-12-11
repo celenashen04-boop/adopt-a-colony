@@ -6,7 +6,8 @@ import { THREATS } from "../lib/format.js";
 // Anyone can report a direct threat to a native nest. The nest then shows as
 // "at risk" on the map and on its guardian's My Nests list until it's fixed.
 export default function ReportScreen({ params, back }) {
-  const { state, dispatch } = useStore();
+  const { state, dispatch, mode } = useStore();
+  const shared = mode === "shared";
   const nest = state.nests.find((n) => n.id === params.id);
   const [kind, setKind] = useState(null);
   const [note, setNote] = useState("");
@@ -37,9 +38,13 @@ export default function ReportScreen({ params, back }) {
             <circle className="done-check__c" cx="30" cy="30" r="26" pathLength="1" />
             <path className="done-check__k" d="M18 31 l8 8 l16 -17" pathLength="1" />
           </svg>
-          <p className="note note--good" role="status">Thanks. {nest.name} now shows as at risk on the map.</p>
+          <p className="note note--good" role="status">
+            {shared ? `Thanks. ${nest.name} now shows as at risk on the map.` : `Saved. ${nest.name} shows as at risk on this phone’s map.`}
+          </p>
           <p className="body-13">
-            {hasGuardian
+            {!shared
+              ? "This version of the app isn’t connected to the shared map yet, so other people and the nest’s guardian won’t see this report."
+              : hasGuardian
               ? "Its guardian sees the report at the top of their map and on their My Nests list. They can mark it fixed once it’s dealt with."
               : "This nest has no guardian yet. Adopting it is the best way to make sure someone checks back."}
           </p>
