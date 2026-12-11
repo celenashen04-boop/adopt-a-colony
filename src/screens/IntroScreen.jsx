@@ -1,5 +1,5 @@
 import { useState } from "react";
-import ShelterArt from "../components/ShelterArt.jsx";
+import { SHELTER_PHOTO } from "../data/shelters.js";
 import { SpeciesPhoto } from "../components/Overlays.jsx";
 
 export const INTRO_SEEN_KEY = "adopt-a-nest/intro-seen";
@@ -10,13 +10,13 @@ const NestArt = () => (
     <ellipse cx="228" cy="150" rx="70" ry="40" fill="#B9A98F" />
     <ellipse cx="228" cy="150" rx="13" ry="9" fill="#2A2018" />
     {[[150, 120, 20], [175, 175, -30], [300, 128, 160], [285, 190, 210], [330, 160, 180], [120, 200, -60], [205, 112, 70]].map(([x, y, r]) => (
-      <g key={`${x}-${y}`} transform={`translate(${x} ${y}) rotate(${r})`} fill="#171615">
+      <g key={`${x}-${y}`} transform={`translate(${x} ${y}) rotate(${r})`} fill="#1b2430">
         <ellipse cx="-6" cy="0" rx="4" ry="3" />
         <ellipse cx="0" cy="0" rx="2.5" ry="2" />
         <ellipse cx="6" cy="0" rx="5" ry="3.5" />
       </g>
     ))}
-    <path d="M228 150 C190 140 160 130 110 110 M228 150 C270 160 310 170 360 168" stroke="#171615" strokeWidth="2" strokeDasharray="1 6" strokeLinecap="round" fill="none" />
+    <path d="M228 150 C190 140 160 130 110 110 M228 150 C270 160 310 170 360 168" stroke="#1b2430" strokeWidth="2" strokeDasharray="1 6" strokeLinecap="round" fill="none" />
   </svg>
 );
 
@@ -24,14 +24,14 @@ const SLIDES = [
   {
     art: <SpeciesPhoto scientific="Prenolepis imparis" className="intro__photo" />,
     eyebrow: "Why it matters",
-    title: "Berkeley’s native ants are losing ground",
-    body: "Invasive Argentine ants spread along watered lawns and paths and push native ants out. Native ants like the winter ant loosen soil, spread wildflower seeds and feed birds and lizards.",
+    title: "Native nests get trampled, buried and pushed out",
+    body: "Nests are stepped on, buried by leaf blowers and flooded by sprinklers, while invasive Argentine ants spread along watered paths. Native ants like the winter ant loosen soil, spread wildflower seeds and feed birds and lizards.",
   },
   {
-    art: <ShelterArt kind="logs" className="intro__art-svg" />,
+    art: <img className="intro__render" src={SHELTER_PHOTO.src} alt={SHELTER_PHOTO.alt} />,
     eyebrow: "What you do",
-    title: "Adopt a nest and look after it",
-    body: "Find a nest and take a photo: the app checks if the ants are native. Adopt it, ring it with a few log rounds so people step around it, and add photos whenever you visit.",
+    title: "Look after one nest over time",
+    body: "Most ant apps stop at naming the ant. Here you adopt a native nest, check on it each week and step in when it’s at risk. Anyone can report a threat to a nest they pass.",
   },
   {
     art: <NestArt />,

@@ -1,4 +1,4 @@
-import { IconBack, IconSpark } from "./Icons.jsx";
+import { IconBack } from "./Icons.jsx";
 import { titleCase } from "../lib/format.js";
 
 export function TopBar({ title, onBack, backLabel = "Back", right }) {
@@ -21,7 +21,7 @@ export function IdResult({ result, loading }) {
   if (loading) {
     return (
       <div className="idcard idcard--loading" role="status">
-        <IconSpark width={18} height={18} className="spin" />
+        <span className="ant-trail" aria-hidden="true"><i /><i /><i /></span>
         <p className="idcard__title">Identifying from Your Photo…</p>
       </div>
     );
@@ -52,6 +52,11 @@ export function IdResult({ result, loading }) {
         <span className={`badge badge--${tone}`}>{badge}</span>
         {result.confidence && <span className="chip chip--plain">{CONF[result.confidence]}</span>}
       </div>
+      {result.confidence && (
+        <span className={`conf-meter conf-meter--${result.confidence}`} aria-hidden="true">
+          <span />
+        </span>
+      )}
       <p className="idcard__title">{name}</p>
       {result.scientific && <p className="idcard__sci">{result.scientific}</p>}
       {result.features?.length > 0 && (

@@ -27,6 +27,20 @@ function reducer(state, action) {
           n.id === action.id ? { ...n, entries: [action.entry, ...(n.entries || [])] } : n,
         ),
       };
+    case "addReport":
+      return {
+        ...state,
+        nests: state.nests.map((n) =>
+          n.id === action.id ? { ...n, reports: [action.report, ...(n.reports || [])] } : n,
+        ),
+      };
+    case "resolveReport":
+      return {
+        ...state,
+        nests: state.nests.map((n) =>
+          n.id === action.id ? { ...n, reports: (n.reports || []).filter((r) => r.id !== action.reportId) } : n,
+        ),
+      };
     case "reset":
       return seedState();
     default:
@@ -117,6 +131,8 @@ function RemoteProvider({ children }) {
         if (action.type === "addNest") await remote.insertNest(action.nest);
         else if (action.type === "addEntry") await remote.insertEntry(action.id, action.entry);
         else if (action.type === "updateNest") await remote.updateNest(action.id, action.patch);
+        else if (action.type === "addReport") await remote.insertReport(action.id, action.report);
+        else if (action.type === "resolveReport") await remote.resolveReport(action.reportId);
       };
       pending.current += 1;
       run()

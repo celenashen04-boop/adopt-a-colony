@@ -1,9 +1,9 @@
 import { useEffect, useRef, useState } from "react";
 import { CircleMarker, MapContainer, Marker, TileLayer, useMapEvents } from "react-leaflet";
 import { useStore } from "../lib/store.jsx";
-import { BERKELEY, TILE_ATTR, TILE_URL, pinIcon, pinKind } from "../components/pins.js";
+import { BERKELEY, TILE_ATTR, TILE_URL, pinIcon, pinKind, pinSvg } from "../components/pins.js";
 import { IconBook, IconLocate, IconPlus } from "../components/Icons.jsx";
-import { pad3 } from "../lib/format.js";
+import { THREAT_BY_KEY, openReports, pad3 } from "../lib/format.js";
 import MyColonies from "./ColoniesScreen.jsx";
 import BottomSheet from "../components/BottomSheet.jsx";
 import { getLocation, kmBetween } from "../lib/location.js";
@@ -32,8 +32,38 @@ const LEGEND = [
   { kind: "mine", label: "Your nest" },
   { kind: "other", label: "Adopted by others" },
   { kind: "needs", label: "Needs a guardian" },
-  { kind: "invasive", label: "Invasive sighting" },
+  { kind: "invasive", label: "Invasive ants (tracking only)" },
 ];
+
+// Shown to a guardian when someone else reports a threat to one of their nests.
+function RiskAlert({ go }) {
+  const { state } = useStore();
+  const [dismissed, setDismissed] = useState(() => new Set());
+  const items = state.nests
+    .filter((n) => n.guardian === "me" && n.status === "adopted")
+    .flatMap((n) => openReports(n).filter((r) => !r.mine && !dismissed.has(r.id)).map((r) => ({ nest: n, report: r })));
+  if (!items.length) return null;
+  const { nest, report } = items[0];
+  const more = items.length - 1;
+  return (
+    <div className="risk-alert" role="alert">
+      <button type="button" className="risk-alert__body" onClick={() => go("colony", { id: nest.id })}>
+        <span className="risk-alert__title">
+          {nest.name} reported at risk{more > 0 ? ` (+${more} more)` : ""}
+        </span>
+        <span className="risk-alert__text">{THREAT_BY_KEY[report.kind]?.label ?? "A threat was reported"}. Tap to check.</span>
+      </button>
+      <button
+        type="button"
+        className="coach__close"
+        aria-label="Dismiss alert"
+        onClick={() => setDismissed((d) => new Set([...d, ...items.map((x) => x.report.id)]))}
+      >
+        ×
+      </button>
+    </div>
+  );
+}
 
 // Multi-select filter: one pill top-left of the map, opens a checklist.
 function FilterPill({ hidden, onToggle }) {
@@ -94,7 +124,7 @@ function FilterPill({ hidden, onToggle }) {
           dismissTip();
         }}
       >
-        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={(1.5 * 24) / 14} strokeLinecap="round" aria-hidden="true">
           <path d="M4 6h16M7 12h10M10 18h4" />
         </svg>
         Filter{hidden.size ? ` · ${shown}` : ""}
@@ -113,10 +143,14 @@ function FilterPill({ hidden, onToggle }) {
           {LEGEND.map(({ kind, label }) => (
             <label key={kind} className="filter__option">
               <input type="checkbox" checked={!hidden.has(kind)} onChange={() => onToggle(kind)} />
-              <span className={`dot dot--${kind}`} aria-hidden="true" />
+              <span className={`dot dot--${kind}`} aria-hidden="true" dangerouslySetInnerHTML={{ __html: pinSvg(kind, 18) }} />
               {label}
             </label>
           ))}
+          <p className="filter__key">
+            <span className="pin-risk pin-risk--inline" aria-hidden="true">!</span>
+            At risk: someone reported a threat
+          </p>
         </fieldset>
       )}
     </div>
@@ -161,6 +195,25 @@ export default function MapScreen({ go }) {
       .finally(() => setLocBusy(false));
   }
   const [center, setCenter] = useState(BERKELEY);
+  // Nests that arrive while the map is open (someone else marks one, or you
+  // come back from marking one) drop in. Ones loaded at start just appear.
+  const seen = useRef(null);
+  const openedAt = useRef(Date.now());
+  const [fresh, setFresh] = useState(() => new Set());
+  useEffect(() => {
+    const ids = state.nests.map((n) => n.id);
+    if (!seen.current) {
+      seen.current = new Set(ids);
+      return;
+    }
+    const added = ids.filter((id) => !seen.current.has(id));
+    added.forEach((id) => seen.current.add(id));
+    if (!added.length || Date.now() - openedAt.current < 3000) return;
+    setFresh((f) => new Set([...f, ...added]));
+    const t = setTimeout(() => setFresh((f) => new Set([...f].filter((id) => !added.includes(id)))), 1200);
+    return () => clearTimeout(t);
+  }, [state.nests]);
+  const atRiskCount = state.nests.filter((n) => n.guardian === "me" && n.status === "adopted" && openReports(n).length).length;
   const [hidden, setHidden] = useState(() => new Set());
   const toggleKind = (kind) =>
     setHidden((prev) => {
@@ -173,7 +226,7 @@ export default function MapScreen({ go }) {
     <div className="screen">
       <header className="screen-head">
         <div>
-          <p className="eyebrow">Support native ants</p>
+          <p className="eyebrow">Protect native ant nests</p>
           <h1 className="h1">Adopt a Nest on Campus</h1>
         </div>
       </header>
@@ -185,8 +238,8 @@ export default function MapScreen({ go }) {
             <Marker
               key={n.id}
               position={[n.lat, n.lng]}
-              icon={pinIcon(n, false)}
-              zIndexOffset={pinKind(n) === "mine" ? 500 : 0}
+              icon={pinIcon(n, false, fresh.has(n.id))}
+              zIndexOffset={pinKind(n) === "mine" ? 500 : pinKind(n) === "invasive" ? -500 : 0}
               title={`${pad3(n.num)} · ${n.name}`}
               eventHandlers={{ click: () => go("colony", { id: n.id }) }}
             />
@@ -195,7 +248,7 @@ export default function MapScreen({ go }) {
             <CircleMarker
               center={me}
               radius={8}
-              pathOptions={{ color: "#fbfaf7", weight: 3, fillColor: "#2e6b8a", fillOpacity: 1 }}
+              pathOptions={{ color: "#ffffff", weight: 3, fillColor: "#335e8a", fillOpacity: 1 }}
               interactive={false}
             />
           )}
@@ -203,12 +256,14 @@ export default function MapScreen({ go }) {
         </MapContainer>
 
         <FilterPill hidden={hidden} onToggle={toggleKind} />
+        <RiskAlert go={go} />
         <button type="button" className="map-guide" aria-label="Field guide" onClick={() => go("guide")}>
           <IconBook width={20} height={20} />
         </button>
 
         <BottomSheet
           title="My Nests"
+          count={atRiskCount ? `${atRiskCount} at risk` : null}
           floating={
             <>
               <p className="map-attr" dangerouslySetInnerHTML={{ __html: TILE_ATTR }} />

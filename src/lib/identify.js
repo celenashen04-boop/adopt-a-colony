@@ -3,12 +3,16 @@ import { SPECIES_BY_KEY } from "../data/species.js";
 
 // Send the photo to the dev server's /api/identify (Claude vision) and get
 // back a species call with native / invasive status.
-export async function identifyAnt(photo) {
+// where = [lat, lng] of the nest pin; the server may use date and place as a season cue.
+export async function identifyAnt(photo, where) {
+  const d = new Date();
+  const date = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+  const [lat, lng] = Array.isArray(where) ? where : [];
   try {
     const res = await fetch("/api/identify", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ image: dataUrlToBase64(photo), mediaType: "image/jpeg" }),
+      body: JSON.stringify({ image: dataUrlToBase64(photo), mediaType: "image/jpeg", date, lat, lng }),
     });
     const body = await res.json().catch(() => ({}));
     if (res.ok) return normalize(body);

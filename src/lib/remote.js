@@ -112,3 +112,19 @@ export async function updateNest(id, patch) {
   if ("shelter" in patch) body.shelter = Boolean(patch.shelter);
   if (Object.keys(body).length) await api(`/api/nests/${id}`, { method: "PATCH", json: body });
 }
+
+export async function insertReport(nestId, report) {
+  await api(`/api/nests/${nestId}/reports`, {
+    method: "POST",
+    json: { id: report.id, kind: report.kind, note: report.note || "" },
+  });
+}
+
+export async function resolveReport(reportId) {
+  await api(`/api/reports/${reportId}`, { method: "PATCH", json: { resolved: true } });
+}
+
+// Ask the team to pack and ship a shelter kit. Needs the shared server.
+export async function requestKit(request) {
+  await api("/api/kit-requests", { method: "POST", json: request });
+}

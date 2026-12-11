@@ -74,6 +74,7 @@ const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-
 const str = (v, max) => (typeof v === "string" && v.trim().length <= max ? v.trim() : null);
 const COUNTS = new Set(["0", "1-5", "6-20", "20+"]);
 const OBS = new Set(["active", "entrance_open", "wet", "disturbed", "invaders"]);
+const THREATS = new Set(["trampled", "flooded", "buried", "construction", "pesticide", "other"]);
 const bad = (res, error) => res.status(400).json({ error });
 
 app.get("/api/config", (req, res) => res.json({ shared: true }));
@@ -86,6 +87,18 @@ app.get(
     const nests = await db.query("select * from nests order by num asc");
     const entries = await db.query("select * from entries order by created_at desc");
     const media = await db.query("select * from entry_media order by position asc");
+    const reports = await db.query("select * from reports where resolved_at is null order by created_at desc");
+    const reportsBy = new Map();
+    for (const r of reports) {
+      if (!reportsBy.has(r.nest_id)) reportsBy.set(r.nest_id, []);
+      reportsBy.get(r.nest_id).push({
+        id: r.id,
+        kind: r.kind,
+        note: r.note,
+        date: new Date(r.created_at).getTime(),
+        mine: Boolean(uid && r.author_id === uid),
+      });
+    }
     const mediaBy = new Map();
     for (const m of media) {
       if (!mediaBy.has(m.entry_id)) mediaBy.set(m.entry_id, []);
@@ -120,6 +133,7 @@ app.get(
         shelter: n.shelter,
         createdAt: new Date(n.adopted_at || n.created_at).getTime(),
         entries: entriesBy.get(n.id) || [],
+        reports: reportsBy.get(n.id) || [],
       })),
     );
   }),
@@ -197,6 +211,129 @@ app.post(
     if (!rows.length) return res.status(409).json({ error: "exists" });
     broadcast();
     res.status(201).json({ ok: true });
+  }),
+);
+
+// Anyone can report a threat to a native nest; it shows as "at risk" until fixed.
+app.post(
+  "/api/nests/:id/reports",
+  express.json({ limit: "4kb" }),
+  wrap(async (req, res) => {
+    const uid = await requireUser(req, res);
+    if (!uid) return;
+    const [n] = await db.query("select status from nests where id = $1", [req.params.id]);
+    if (!n) return res.status(404).json({ error: "not_found" });
+    if (n.status === "invasive") return bad(res, "invasive");
+    const b = req.body || {};
+    if (!UUID.test(b.id || "")) return bad(res, "bad_id");
+    if (!THREATS.has(b.kind)) return bad(res, "bad_kind");
+    const note = str(b.note ?? "", 500);
+    if (note === null) return bad(res, "bad_note");
+    const dup = await db.query(
+      "select 1 from reports where nest_id = $1 and author_id = $2 and kind = $3 and resolved_at is null",
+      [req.params.id, uid, b.kind],
+    );
+    if (dup.length) return res.status(409).json({ error: "already_reported" });
+    const rows = await db.query(
+      "insert into reports (id, nest_id, author_id, kind, note) values ($1, $2, $3, $4, $5) on conflict (id) do nothing returning id",
+      [b.id, req.params.id, uid, b.kind, note],
+    );
+    if (!rows.length) return res.status(409).json({ error: "exists" });
+    broadcast();
+    res.status(201).json({ ok: true });
+  }),
+);
+
+// The nest's guardian, or whoever reported it, marks a threat as fixed.
+app.patch(
+  "/api/reports/:id",
+  express.json({ limit: "1kb" }),
+  wrap(async (req, res) => {
+    const uid = await requireUser(req, res);
+    if (!uid) return;
+    if (!UUID.test(req.params.id)) return bad(res, "bad_id");
+    const [r] = await db.query(
+      "select r.author_id, n.guardian_id from reports r join nests n on n.id = r.nest_id where r.id = $1",
+      [req.params.id],
+    );
+    if (!r) return res.status(404).json({ error: "not_found" });
+    if (r.guardian_id !== uid && r.author_id !== uid) return res.status(403).json({ error: "not_allowed" });
+    if (req.body?.resolved !== true) return bad(res, "bad_body");
+    await db.query("update reports set resolved_at = now() where id = $1 and resolved_at is null", [req.params.id]);
+    broadcast();
+    res.json({ ok: true });
+  }),
+);
+
+// ---------- Shelter kit requests ----------
+// Anyone can ask for a laser-cut kit to be shipped. Addresses are only readable
+// by the team, with the ADMIN_TOKEN set on the server.
+const EMAIL = /^[^\s@]{1,64}@[^\s@]{1,190}\.[^\s@]{2,}$/;
+const ZIP = /^\d{5}(-\d{4})?$/;
+app.post(
+  "/api/kit-requests",
+  express.json({ limit: "4kb" }),
+  wrap(async (req, res) => {
+    const uid = await requireUser(req, res);
+    if (!uid) return;
+    const b = req.body || {};
+    if (!UUID.test(b.id || "")) return bad(res, "bad_id");
+    const name = str(b.name, 80);
+    const address1 = str(b.address1, 120);
+    const address2 = b.address2 ? str(b.address2, 120) : null;
+    const city = str(b.city, 60);
+    const state = str(b.state, 40);
+    const zip = str(b.zip, 10);
+    const email = b.email ? str(b.email, 254) : null;
+    const note = str(b.note ?? "", 500);
+    if (!name) return bad(res, "bad_name");
+    if (!address1 || (b.address2 && address2 === null)) return bad(res, "bad_address");
+    if (!city) return bad(res, "bad_city");
+    if (!state) return bad(res, "bad_state");
+    if (!zip || !ZIP.test(zip)) return bad(res, "bad_zip");
+    if (b.email && (!email || !EMAIL.test(email))) return bad(res, "bad_email");
+    if (note === null) return bad(res, "bad_note");
+    const open = await db.query("select count(*)::int as n from kit_requests where device_id = $1 and status = 'new'", [uid]);
+    if (open[0].n >= 3) return res.status(429).json({ error: "too_many_requests" });
+    const rows = await db.query(
+      `insert into kit_requests (id, device_id, name, email, address1, address2, city, state, zip, note)
+       values ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10) on conflict (id) do nothing returning id`,
+      [b.id, uid, name, email, address1, address2, city, state, zip, note],
+    );
+    if (!rows.length) return res.status(409).json({ error: "exists" });
+    res.status(201).json({ ok: true });
+  }),
+);
+
+// Team-only list of kit requests: send the X-Admin-Token header. Off unless
+// ADMIN_TOKEN is set (at least 24 characters).
+function isAdmin(req) {
+  const want = process.env.ADMIN_TOKEN || "";
+  const got = req.get("x-admin-token") || "";
+  if (want.length < 24 || got.length !== want.length) return false;
+  return crypto.timingSafeEqual(Buffer.from(got), Buffer.from(want));
+}
+app.get(
+  "/api/kit-requests",
+  wrap(async (req, res) => {
+    if (!isAdmin(req)) return res.status(404).json({ error: "not_found" });
+    const rows = await db.query(
+      "select id, name, email, address1, address2, city, state, zip, note, status, created_at from kit_requests order by created_at desc",
+    );
+    res.set("Cache-Control", "no-store").json(rows);
+  }),
+);
+app.patch(
+  "/api/kit-requests/:id",
+  express.json({ limit: "1kb" }),
+  wrap(async (req, res) => {
+    if (!isAdmin(req)) return res.status(404).json({ error: "not_found" });
+    if (!UUID.test(req.params.id)) return bad(res, "bad_id");
+    const status = req.body?.status;
+    if (!["new", "packed", "shipped", "cancelled"].includes(status)) return bad(res, "bad_status");
+    const rows = await db.query("update kit_requests set status = $2 where id = $1 returning id", [req.params.id, status]);
+    if (!rows.length) return res.status(404).json({ error: "not_found" });
+    res.json({ ok: true });
   }),
 );
 

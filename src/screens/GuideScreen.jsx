@@ -47,16 +47,7 @@ export default function GuideScreen({ back, go, params = {} }) {
   const [section, setSection] = useState(params.section || "shelter");
   return (
     <div className="screen">
-      <TopBar
-        title="Field Guide"
-        onBack={back}
-        backLabel="Back to map"
-        right={
-          <button type="button" className="link-btn" onClick={() => go("intro")}>
-            How it works
-          </button>
-        }
-      />
+      <TopBar title="Field Guide" onBack={back} backLabel="Back to map" />
       <div className="pad" style={{ paddingBottom: 12 }}>
         <div className="seg" role="tablist" aria-label="Guide section">
           <button type="button" role="tab" aria-selected={section === "shelter"} className={section === "shelter" ? "is-on" : ""} onClick={() => setSection("shelter")}>
@@ -67,7 +58,7 @@ export default function GuideScreen({ back, go, params = {} }) {
           </button>
         </div>
       </div>
-      <div className="scroll pad stack-16">{section === "shelter" ? <ShelterGuide /> : <SpeciesList />}</div>
+      <div className="scroll pad stack-16">{section === "shelter" ? <ShelterGuide go={go} /> : <SpeciesList />}</div>
     </div>
   );
 }

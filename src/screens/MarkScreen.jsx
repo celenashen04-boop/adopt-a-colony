@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { MapContainer, TileLayer, useMap, useMapEvents } from "react-leaflet";
 import { useStore, nextNestNumber, uid } from "../lib/store.jsx";
 import { identifyAnt } from "../lib/identify.js";
-import { BERKELEY, TILE_ATTR, TILE_URL } from "../components/pins.js";
+import { BERKELEY, TILE_ATTR, TILE_URL, pinSvg } from "../components/pins.js";
 import { IdResult, PhotoCapture, TopBar } from "../components/Common.jsx";
 import { IconLocate } from "../components/Icons.jsx";
 import { getLocation } from "../lib/location.js";
@@ -58,7 +58,7 @@ export default function MarkScreen({ params = {}, back, replace, go }) {
     if (!p) return;
     const id = ++runId.current;
     setLoading(true);
-    const r = await identifyAnt(p);
+    const r = await identifyAnt(p, pos);
     if (id !== runId.current) return;
     setResult(r);
     setLoading(false);
@@ -114,7 +114,7 @@ export default function MarkScreen({ params = {}, back, replace, go }) {
       <div className="scroll pad stack-16">
         <section className="stack-10">
           <div className="row-between">
-            <h2 className="h2 h2--step">1 · Species Identification</h2>
+            <h2 className="h2 h2--step">1 · Check It’s Native</h2>
             {photo && !loading && (
               <button type="button" className="link-btn" onClick={() => identify()}>
                 Identify again
@@ -142,7 +142,7 @@ export default function MarkScreen({ params = {}, back, replace, go }) {
               <PickerEvents onMove={setPos} />
               <UseMyLocation onFound={setPos} onError={setLocError} />
             </MapContainer>
-            <div className="picker__pin" aria-hidden="true"><div className="pin pin--mine" /></div>
+            <div className="picker__pin" aria-hidden="true"><div className="pin pin--mine" dangerouslySetInnerHTML={{ __html: pinSvg("mine") }} /></div>
           </div>
           {locError && <p className="muted-12 loc-inline" role="status">{locError}</p>}
         </section>
@@ -183,7 +183,7 @@ export default function MarkScreen({ params = {}, back, replace, go }) {
         ) : (
           <section className="note note--warn">
             <p className="note__title">Don’t Adopt Invasive Nests</p>
-            <p className="muted-12">Your sighting goes on the map as a grey diamond so neighbours can see where invasive ants are spreading. Avoid pesticides; they also kill native ants nearby.</p>
+            <p className="muted-12">This app protects native nests, so invasive finds aren’t adopted. Your sighting goes on the map as a faint grey diamond, for tracking only. Avoid pesticides; they also kill native ants nearby.</p>
           </section>
         )}
 

@@ -27,10 +27,27 @@ One Railway service runs `server/index.js`, which serves the app, the API, uploa
    - `DATABASE_URL` = `${{Postgres.DATABASE_URL}}`
    - `MEDIA_DIR` = `/data/media`
    - `ANTHROPIC_API_KEY` = your key
+   - `ADMIN_TOKEN` = a long random string (24+ characters), to read shelter kit requests
 4. On the app service → **Settings → Volumes**, add a volume mounted at `/data` (keeps photos/videos across deploys).
 5. **Settings → Networking → Generate Domain** to get a public https address. Location and camera work on phones over https.
 
 Tables are created automatically on first start.
+
+## Shelter kit requests
+
+The Field Guide's Shelter tab lets people download the laser-cut files or ask the team to mail them a packed kit. Requests (name, shipping address, optional email and note) are stored in the `kit_requests` table and are not readable through the public API. To see them, send your `ADMIN_TOKEN`:
+
+```bash
+curl -H "X-Admin-Token: $ADMIN_TOKEN" https://<your-domain>/api/kit-requests
+```
+
+Mark one as packed, shipped or cancelled:
+
+```bash
+curl -X PATCH -H "X-Admin-Token: $ADMIN_TOKEN" -H "Content-Type: application/json" -d '{"status":"shipped"}' https://<your-domain>/api/kit-requests/<id>
+```
+
+Without `ADMIN_TOKEN` set, those endpoints answer 404. The exploded diagram in `public/shelter/` is generated from the laser files by `python3 scripts/exploded-diagram.py`.
 
 ## How sharing works
 

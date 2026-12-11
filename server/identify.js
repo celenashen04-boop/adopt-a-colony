@@ -1,10 +1,19 @@
-// Server endpoint: POST /api/identify
-// Body: { image: <base64 jpeg>, mediaType: "image/jpeg" }
-// Calls Claude with the photo and returns a structured identification.
+// Ant identification with Claude vision.
+// - identifyPhoto(): the core call, shared by the API endpoint and eval/run-eval.mjs
+// - createIdentifyHandler(): POST /api/identify
+//   Body: { image: <base64>, mediaType, date?: "YYYY-MM-DD", lat?, lng? }
+//
+// Two optional aids, each switched by an env var so the eval can compare them:
+// - IDENTIFY_CONTEXT=1     adds the photo's date and place (season is a strong cue)
+// - IDENTIFY_REFERENCES=1  shows labelled example photos (eval/references.json)
+import fs from "node:fs";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
 import Anthropic from "@anthropic-ai/sdk";
 import { SPECIES } from "../src/data/species.js";
 
 const KEYS = [...SPECIES.map((s) => s.key), "other_native", "other_invasive", "unknown"];
+const BY_KEY = Object.fromEntries(SPECIES.map((s) => [s.key, s]));
 
 const SCHEMA = {
   type: "object",
@@ -18,16 +27,7 @@ const SCHEMA = {
     key_features: { type: "array", items: { type: "string" } },
     next_step: { type: "string" },
   },
-  required: [
-    "is_ant",
-    "species_key",
-    "common_name",
-    "scientific_name",
-    "status",
-    "confidence",
-    "key_features",
-    "next_step",
-  ],
+  required: ["is_ant", "species_key", "common_name", "scientific_name", "status", "confidence", "key_features", "next_step"],
   additionalProperties: false,
 };
 
@@ -43,9 +43,87 @@ ${SPECIES_LIST}
 Rules:
 - Pick the closest species_key. Use other_native or other_invasive for a recognisable ant outside the list, and unknown when the photo cannot support a call (no ant visible, blurry, only a nest hole).
 - Be honest about uncertainty. Phone photos rarely show diagnostic detail, so use "high" confidence only when several clear cues agree.
+- If labelled reference photos are given, compare the volunteer's photo against them, but judge the volunteer's photo on its own evidence.
+- If the date and place are given, use them as supporting evidence (for example, winter ants forage in cool months), never as the only reason for a call.
 - key_features: 2 to 4 short phrases naming what you actually see in the photo that drove the call.
 - next_step: one plain sentence telling the volunteer what to do (for example, take a closer photo of a single worker, adopt the nest, or log it as an invasive sighting and not adopt it).
 - If is_ant is false, set status to unknown and species_key to unknown.`;
+
+const here = path.dirname(fileURLToPath(import.meta.url));
+let referenceBlocks = null;
+function references() {
+  if (referenceBlocks) return referenceBlocks;
+  let refs = [];
+  try {
+    refs = JSON.parse(fs.readFileSync(path.join(here, "../eval/references.json"), "utf8"));
+  } catch {
+    refs = [];
+  }
+  const blocks = [{ type: "text", text: "Labelled reference photos of Berkeley-area ants:" }];
+  for (const r of refs) {
+    const sp = BY_KEY[r.species_key];
+    blocks.push({ type: "text", text: `Reference: ${r.species_key} (${sp?.common}, ${r.status})` });
+    blocks.push({ type: "image", source: { type: "url", url: r.photo_url } });
+  }
+  // Cache everything up to here: the same references go with every request.
+  if (blocks.length > 1) blocks[blocks.length - 1].cache_control = { type: "ephemeral" };
+  referenceBlocks = blocks.length > 1 ? blocks : [];
+  return referenceBlocks;
+}
+
+function contextText({ date, lat, lng } = {}) {
+  const parts = [];
+  if (date) parts.push(`taken on ${date}`);
+  if (Number.isFinite(lat) && Number.isFinite(lng)) parts.push(`near ${lat.toFixed(2)}, ${lng.toFixed(2)}`);
+  return parts.length ? `The volunteer's photo was ${parts.join(" ")}.` : "";
+}
+
+export class IdentifyError extends Error {
+  constructor(code, status) {
+    super(code);
+    this.code = code;
+    this.status = status;
+  }
+}
+
+/**
+ * @param client  Anthropic client
+ * @param image   { base64, mediaType } or { url }
+ * @param options { context: {date, lat, lng}, useContext, useReferences }
+ * @returns { result, usage }
+ */
+export async function identifyPhoto(client, image, { context, useContext = false, useReferences = false } = {}) {
+  const source = image.url
+    ? { type: "url", url: image.url }
+    : { type: "base64", media_type: image.mediaType || "image/jpeg", data: image.base64 };
+  const content = [];
+  if (useReferences) content.push(...references(), { type: "text", text: "Now the volunteer's photo:" });
+  content.push({ type: "image", source });
+  const ctx = useContext ? contextText(context) : "";
+  content.push({ type: "text", text: `${ctx ? `${ctx} ` : ""}Identify the ant in this photo. Is it native or invasive?` });
+
+  const response = await client.beta.messages.create({
+    model: "claude-opus-5-5",
+    max_tokens: 16000,
+    betas: ["server-side-fallback-2026-07-01"],
+    fallbacks: "default",
+    output_config: { effort: "medium", format: { type: "json_schema", schema: SCHEMA } },
+    system: SYSTEM,
+    messages: [{ role: "user", content }],
+  });
+
+  if (response.stop_reason === "refusal") throw new IdentifyError("refused", 422);
+  if (response.stop_reason === "max_tokens") throw new IdentifyError("truncated", 502);
+  const text = response.content
+    .filter((b) => b.type === "text")
+    .map((b) => b.text)
+    .join("");
+  try {
+    return { result: JSON.parse(text), usage: response.usage };
+  } catch {
+    throw new IdentifyError("bad_model_output", 502);
+  }
+}
 
 function readJson(req, limit = 8 * 1024 * 1024) {
   return new Promise((resolve, reject) => {
@@ -77,13 +155,15 @@ function send(res, status, body) {
 
 // Connect-style middleware (works in Express). Handles POST /api/identify.
 export function createIdentifyHandler({ apiKey } = {}) {
+  const useContext = process.env.IDENTIFY_CONTEXT === "1";
+  const useReferences = process.env.IDENTIFY_REFERENCES === "1";
   let client = null;
   function getClient() {
     if (!client) client = apiKey ? new Anthropic({ apiKey }) : new Anthropic();
     return client;
   }
 
-  async function handler(req, res, next) {
+  return async function handler(req, res, next) {
     if (!req.url || !req.url.startsWith("/api/identify")) return next();
     if (req.method !== "POST") return send(res, 405, { error: "method_not_allowed" });
 
@@ -93,7 +173,7 @@ export function createIdentifyHandler({ apiKey } = {}) {
     } catch {
       return send(res, 400, { error: "bad_request" });
     }
-    const { image, mediaType = "image/jpeg" } = body || {};
+    const { image, mediaType = "image/jpeg", date, lat, lng } = body || {};
     if (typeof image !== "string" || !image) return send(res, 400, { error: "no_image" });
     if (!["image/jpeg", "image/png", "image/webp", "image/gif"].includes(mediaType)) {
       return send(res, 400, { error: "bad_media_type" });
@@ -107,37 +187,15 @@ export function createIdentifyHandler({ apiKey } = {}) {
     }
 
     try {
-      const response = await c.beta.messages.create({
-        model: "claude-opus-5-5",
-        max_tokens: 16000,
-        betas: ["server-side-fallback-2026-07-01"],
-        fallbacks: "default",
-        output_config: {
-          effort: "medium",
-          format: { type: "json_schema", schema: SCHEMA },
-        },
-        system: SYSTEM,
-        messages: [
-          {
-            role: "user",
-            content: [
-              { type: "image", source: { type: "base64", media_type: mediaType, data: image } },
-              { type: "text", text: "Identify the ant in this photo. Is it native or invasive?" },
-            ],
-          },
-        ],
-      });
-
-      if (response.stop_reason === "refusal") return send(res, 422, { error: "refused" });
-      if (response.stop_reason === "max_tokens") return send(res, 502, { error: "truncated" });
-
-      const text = response.content
-        .filter((b) => b.type === "text")
-        .map((b) => b.text)
-        .join("");
-      const result = JSON.parse(text);
+      const context = {
+        date: typeof date === "string" && /^\d{4}-\d{2}-\d{2}$/.test(date) ? date : undefined,
+        lat: Number.isFinite(lat) ? lat : undefined,
+        lng: Number.isFinite(lng) ? lng : undefined,
+      };
+      const { result } = await identifyPhoto(c, { base64: image, mediaType }, { context, useContext, useReferences });
       return send(res, 200, { ...result, source: "ai" });
     } catch (err) {
+      if (err instanceof IdentifyError) return send(res, err.status, { error: err.code });
       if (err instanceof Anthropic.AuthenticationError) return send(res, 503, { error: "no_api_key" });
       if (err instanceof Anthropic.RateLimitError) return send(res, 429, { error: "rate_limited" });
       if (err instanceof Anthropic.BadRequestError) {
@@ -148,12 +206,9 @@ export function createIdentifyHandler({ apiKey } = {}) {
         console.error(`[identify] API error ${err.status}:`, err.message);
         return send(res, 502, { error: "api_error" });
       }
-      if (err instanceof SyntaxError) return send(res, 502, { error: "bad_model_output" });
       // Missing credentials surface as a plain Error from the client.
       console.error("[identify]", err?.message || err);
       return send(res, 503, { error: "no_api_key" });
     }
-  }
-
-  return handler;
+  };
 }

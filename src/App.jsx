@@ -5,6 +5,8 @@ import MarkScreen from "./screens/MarkScreen.jsx";
 import ColonyScreen from "./screens/ColonyScreen.jsx";
 import CheckInScreen from "./screens/CheckInScreen.jsx";
 import ShelterScreen from "./screens/ShelterScreen.jsx";
+import ReportScreen from "./screens/ReportScreen.jsx";
+import KitScreen from "./screens/KitScreen.jsx";
 import IntroScreen, { INTRO_SEEN_KEY } from "./screens/IntroScreen.jsx";
 import { useStore } from "./lib/store.jsx";
 
@@ -16,6 +18,8 @@ const STACK = {
   colony: ColonyScreen,
   checkin: CheckInScreen,
   shelter: ShelterScreen,
+  report: ReportScreen,
+  kit: KitScreen,
   intro: IntroScreen,
 };
 

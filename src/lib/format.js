@@ -15,6 +15,21 @@ export const OBSERVATIONS = [
   { key: "invaders", label: "Tiny brown ants moving in", tag: "Invaders nearby", tone: "warn", flag: true },
 ];
 
+// Direct threats to a nest that anyone can report.
+export const THREATS = [
+  { key: "trampled", label: "Trampled or stepped on", tag: "Trampled" },
+  { key: "flooded", label: "Flooded by sprinklers or rain", tag: "Flooded" },
+  { key: "buried", label: "Buried by leaves, mulch or soil", tag: "Buried" },
+  { key: "construction", label: "Construction or digging nearby", tag: "Construction" },
+  { key: "pesticide", label: "Pesticide spraying", tag: "Pesticide" },
+  { key: "other", label: "Something else", tag: "Other threat" },
+];
+export const THREAT_BY_KEY = Object.fromEntries(THREATS.map((t) => [t.key, t]));
+
+// Open threat reports on a native nest (invasive sightings are tracking only).
+export const openReports = (nest) => (nest.status === "invasive" ? [] : nest.reports || []);
+export const atRisk = (nest) => openReports(nest).length > 0;
+
 export const COUNTS = [
   { key: "0", label: "None" },
   { key: "1-5", label: "1–5" },

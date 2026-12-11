@@ -1,90 +1,35 @@
-// The four shelter ideas from the Native Ant Civic Services canvas, expanded
-// into build steps. Shared rule: mark the space around the nest, never cover
-// or dig into the entrance.
+// The shelter the app recommends: the Ridged Ant Shelter, a laser-cut two-arch
+// frame with a clear peaked roof and an ANT NEST sign. Its files live in
+// public/shelter/. The exploded diagram is drawn to scale from the laser files
+// by scripts/exploded-diagram.py. All dimensions are in millimetres.
 
-export const SHELTERS = [
-  {
-    key: "stones",
-    num: "01",
-    view: "top view",
-    title: "Stepping-Stone Detour",
-    summary: "Flat stones laid in an arc about 1 m from the nest, like a garden path, steering feet around it.",
-    people: "They walk around without noticing; best on worn shortcuts.",
-    ants: "Stones sit on the surface far from the entrance; paths stay open.",
-    distance: "About 1 m from the entrance",
-    bestFor: "Nests on a worn shortcut or informal path",
-    materials: ["5–8 flat stones or pavers, 20–30 cm across", "A string or tape measure"],
-    steps: [
-      "Watch for a minute to see which side people cross from.",
-      "Measure 1 m out from the entrance on that side and mark an arc.",
-      "Set the stones on top of the soil along the arc, a short stride apart.",
-      "Walk it once yourself. The easy line should curve around the nest.",
-    ],
-  },
-  {
-    key: "logs",
-    num: "02",
-    view: "top view",
-    title: "Log-Round Ring",
-    summary: "A loose half-circle of short branch rounds or river stones about 70 cm out, on the side people walk.",
-    people: "Reads instantly as “don’t step in here.”",
-    ants: "Foragers walk straight through the gaps; nothing is dug in.",
-    distance: "About 70 cm from the entrance",
-    bestFor: "Lawn edges and planting beds",
-    materials: ["6–8 branch rounds, 10–15 cm across (fallen wood, not cut from living trees)", "Or smooth river stones"],
-    steps: [
-      "Find the side that gets foot traffic.",
-      "Lay the rounds in a half circle about 70 cm out, leaving gaps of 10 cm or more.",
-      "Rest them on the surface. Do not sink or stake them.",
-      "Check the ants' trails after a day; open a wider gap if a trail is blocked.",
-    ],
-  },
-  {
-    key: "pebbles",
-    num: "03",
-    view: "top view",
-    title: "Pebble Welcome Mat",
-    summary: "One thin ring of pale pebbles resting on the soil about 50 cm out, bright enough to see from standing height.",
-    people: "A clear visual edge; no sign needed.",
-    ants: "One layer only, so it doesn’t trap moisture or block trails.",
-    distance: "About 50 cm from the entrance",
-    bestFor: "Bare soil under trees, low-traffic corners",
-    materials: ["A small bag of pale pebbles, 1–2 cm"],
-    steps: [
-      "Mark a 50 cm circle around the entrance with a stick.",
-      "Place pebbles one layer deep along the line, touching or nearly touching.",
-      "Keep the inside of the ring bare: no mulch, no pebbles near the hole.",
-      "Re-set stray pebbles at each check-in.",
-    ],
-  },
-  {
-    key: "busstop",
-    num: "04",
-    view: "side view",
-    title: "Ant Bus Stop",
-    summary: "A tiny bus shelter on one stake about 50 cm beside the nest, with a timetable and the nest’s QR code.",
-    people: "Charming enough to stop for, and links to the app.",
-    ants: "Never roofs or shades the entrance; one shallow stake.",
-    distance: "About 50 cm beside the entrance",
-    bestFor: "Visible spots where people stop: benches, bus stops, gates",
-    materials: ["One 40 cm wooden stake", "A small roofed sign (scrap wood or cardboard sealed with varnish)", "The nest QR code, printed"],
-    steps: [
-      "Pick a spot 50 cm to the side of the entrance, never above it.",
-      "Push the stake in by hand, no deeper than 15 cm, away from any trail.",
-      "Add the timetable for your species, e.g. “Winter ants: active Nov–Mar”.",
-      "Attach the QR code so passers-by can find the nest in the app.",
-    ],
-  },
-];
+export const SHELTER_PHOTO = {
+  src: "/shelter/ridged-shelter.jpg",
+  alt: "Render of the Ridged Ant Shelter beside a garden path: a laser-cut plywood arch frame on four pointed feet, a clear peaked acrylic roof with raindrops, and a green ANT NEST sign with a blank QR space. The ant mound and its entrance sit underneath, between the feet.",
+};
 
-export const SHELTER_BY_KEY = Object.fromEntries(SHELTERS.map((s) => [s.key, s]));
+export const SHELTER_DIAGRAM = {
+  src: "/shelter/ridged-shelter-exploded.svg",
+  // Same drawing with each part in its own group, so it can slide together.
+  animated: "/shelter/ridged-shelter-assembly.svg",
+  alt: "Exploded view, drawn to scale: the front and rear plywood arches slide onto two side rails, two clear roof panels drop onto the arch slopes, and the ANT NEST sign bolts to the tab on the rear arch. The front arch is 180 mm wide, the rails 132 mm long and the sign 114 mm square.",
+};
 
-// The app uses one shelter design. Change this key to switch it.
-export const SHELTER = SHELTER_BY_KEY.logs;
+export const SHELTER_FILES = {
+  href: "/shelter/ridged-shelter-laser-files.zip",
+  label: "SVG and DXF cut files, plus the sign artwork",
+};
 
-export const SHELTER_RULES = [
-  "Never cover, roof or shade the entrance.",
-  "Never dig, stake or pour anything within 30 cm of the hole.",
-  "No pesticides, bait or boiling water nearby.",
-  "Don't move the nest; protect it where it is.",
-];
+export const RIDGED = {
+  title: "Ridged Ant Shelter",
+  summary: "Seven laser-cut parts that slot together into a small clear-roofed shelter with an ANT NEST sign. The roof covers about 194 × 144 mm.",
+  // Numbers match the callouts on the exploded diagram.
+  pieces: [
+    { num: 1, name: "Front arch", qty: 1, material: "6 mm plywood" },
+    { num: 2, name: "Rear arch with sign tab", qty: 1, material: "6 mm plywood" },
+    { num: 3, name: "Side rail", qty: 2, material: "6 mm plywood" },
+    { num: 4, name: "Clear roof panel", qty: 2, material: "3 mm acrylic" },
+    { num: 5, name: "ANT NEST sign", qty: 1, material: "3 mm acrylic or plywood" },
+  ],
+  fasteners: "4 retaining pins (3 mm), 4 roof ties (5 mm), 2 M3 × 16 bolts with nuts, and clear tape for the ridge.",
+};

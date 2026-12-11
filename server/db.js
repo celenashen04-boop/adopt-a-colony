@@ -45,6 +45,35 @@ create table if not exists entry_media (
   position  int not null default 0
 );
 create index if not exists entry_media_entry_idx on entry_media (entry_id, position);
+
+-- Threats anyone can report on a native nest. Open until the guardian
+-- (or the person who reported it) marks it fixed.
+create table if not exists reports (
+  id           uuid primary key,
+  nest_id      uuid not null references nests (id) on delete cascade,
+  author_id    uuid references users (id) on delete set null,
+  kind         text not null check (kind in ('trampled', 'flooded', 'buried', 'construction', 'pesticide', 'other')),
+  note         text not null default '',
+  created_at   timestamptz not null default now(),
+  resolved_at  timestamptz
+);
+create index if not exists reports_nest_idx on reports (nest_id, created_at desc);
+
+-- Requests for a packed Ridged Ant Shelter kit, shipped by the team.
+create table if not exists kit_requests (
+  id          uuid primary key,
+  device_id   uuid references users (id) on delete set null,
+  name        text not null,
+  email       text,
+  address1    text not null,
+  address2    text,
+  city        text not null,
+  state       text not null,
+  zip         text not null,
+  note        text not null default '',
+  status      text not null default 'new' check (status in ('new', 'packed', 'shipped', 'cancelled')),
+  created_at  timestamptz not null default now()
+);
 `;
 
 export async function openDb() {

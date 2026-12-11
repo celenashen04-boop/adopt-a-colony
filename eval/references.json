@@ -1,0 +1,200 @@
+[
+ {
+  "species_key": "winter_ant",
+  "status": "native",
+  "photo_url": "https://inaturalist-open-data.s3.amazonaws.com/photos/27156457/medium.jpg",
+  "observation_url": "https://www.inaturalist.org/observations/17797592",
+  "license": "cc-by-nc",
+  "attribution": "(c) Merav Vonshak, some rights reserved (CC BY-NC)",
+  "observed_on": "2018-10-23",
+  "lat": 37.33,
+  "lng": -121.94
+ },
+ {
+  "species_key": "winter_ant",
+  "status": "native",
+  "photo_url": "https://inaturalist-open-data.s3.amazonaws.com/photos/751068794/medium.jpg",
+  "observation_url": "https://www.inaturalist.org/observations/408575571",
+  "license": "cc-by-nc",
+  "attribution": "(c) John Kehoe, some rights reserved (CC BY-NC)",
+  "observed_on": "2026-10-15",
+  "lat": 37.44,
+  "lng": -122.15
+ },
+ {
+  "species_key": "velvety_tree_ant",
+  "status": "native",
+  "photo_url": "https://inaturalist-open-data.s3.amazonaws.com/photos/40752251/medium.jpg",
+  "observation_url": "https://www.inaturalist.org/observations/26255365",
+  "license": "cc-by-nc",
+  "attribution": "(c) Merav Vonshak, some rights reserved (CC BY-NC)",
+  "observed_on": "2019-05-29",
+  "lat": 37.33,
+  "lng": -122.1
+ },
+ {
+  "species_key": "velvety_tree_ant",
+  "status": "native",
+  "photo_url": "https://inaturalist-open-data.s3.amazonaws.com/photos/110157953/medium.jpg",
+  "observation_url": "https://www.inaturalist.org/observations/68092736",
+  "license": "cc-by-nc",
+  "attribution": "(c) Merav Vonshak, some rights reserved (CC BY-NC)",
+  "observed_on": "2021-01-11",
+  "lat": 37.33,
+  "lng": -121.94
+ },
+ {
+  "species_key": "harvester_ant",
+  "status": "native",
+  "photo_url": "https://inaturalist-open-data.s3.amazonaws.com/photos/188199735/medium.jpg",
+  "observation_url": "https://www.inaturalist.org/observations/111481177",
+  "license": "cc-by-nc",
+  "attribution": "(c) Merav Vonshak, some rights reserved (CC BY-NC)",
+  "observed_on": "2022-04-14",
+  "lat": 37.19,
+  "lng": -121.98
+ },
+ {
+  "species_key": "harvester_ant",
+  "status": "native",
+  "photo_url": "https://inaturalist-open-data.s3.amazonaws.com/photos/494856036/medium.jpeg",
+  "observation_url": "https://www.inaturalist.org/observations/275374639",
+  "license": "cc0",
+  "attribution": "no rights reserved",
+  "observed_on": "2025-04-27",
+  "lat": 37.61,
+  "lng": -121.89
+ },
+ {
+  "species_key": "field_ant",
+  "status": "native",
+  "photo_url": "https://inaturalist-open-data.s3.amazonaws.com/photos/481044032/medium.jpg",
+  "observation_url": "https://www.inaturalist.org/observations/267662698",
+  "license": "cc-by-nc",
+  "attribution": "(c) Michael A. Voeltz, some rights reserved (CC BY-NC)",
+  "observed_on": "2025-03-29",
+  "lat": 37.88,
+  "lng": -121.97
+ },
+ {
+  "species_key": "field_ant",
+  "status": "native",
+  "photo_url": "https://inaturalist-open-data.s3.amazonaws.com/photos/114258110/medium.jpg",
+  "observation_url": "https://www.inaturalist.org/observations/70301246",
+  "license": "cc-by-nc",
+  "attribution": "(c) kingdm, some rights reserved (CC BY-NC)",
+  "observed_on": "2021-02-27",
+  "lat": 37.82,
+  "lng": -122.04
+ },
+ {
+  "species_key": "odorous_house_ant",
+  "status": "native",
+  "photo_url": "https://inaturalist-open-data.s3.amazonaws.com/photos/115251652/medium.jpg",
+  "observation_url": "https://www.inaturalist.org/observations/70847484",
+  "license": "cc-by-nc",
+  "attribution": "(c) Merav Vonshak, some rights reserved (CC BY-NC)",
+  "observed_on": "2021-03-08",
+  "lat": 37.74,
+  "lng": -122.48
+ },
+ {
+  "species_key": "odorous_house_ant",
+  "status": "native",
+  "photo_url": "https://inaturalist-open-data.s3.amazonaws.com/photos/616511067/medium.jpg",
+  "observation_url": "https://www.inaturalist.org/observations/338961132",
+  "license": "cc-by-nc",
+  "attribution": "(c) Luke Doyle, some rights reserved (CC BY-NC)",
+  "observed_on": "2026-02-16",
+  "lat": 38.15,
+  "lng": -122.44
+ },
+ {
+  "species_key": "carpenter_ant",
+  "status": "native",
+  "photo_url": "https://inaturalist-open-data.s3.amazonaws.com/photos/27101/medium.jpg",
+  "observation_url": "http://www.inaturalist.org/observations/13665",
+  "license": "cc-by",
+  "attribution": "(c) Ken-ichi Ueda, some rights reserved (CC BY)",
+  "observed_on": "2011-04-01",
+  "lat": 37.88,
+  "lng": -121.91
+ },
+ {
+  "species_key": "carpenter_ant",
+  "status": "native",
+  "photo_url": "https://inaturalist-open-data.s3.amazonaws.com/photos/451286161/medium.jpg",
+  "observation_url": "https://www.inaturalist.org/observations/252132254",
+  "license": "cc-by",
+  "attribution": "(c) Michael Warner, some rights reserved (CC BY)",
+  "observed_on": "2024-11-17",
+  "lat": 37.97,
+  "lng": -122.27
+ },
+ {
+  "species_key": "argentine_ant",
+  "status": "invasive",
+  "photo_url": "https://inaturalist-open-data.s3.amazonaws.com/photos/351267715/medium.jpg",
+  "observation_url": "https://www.inaturalist.org/observations/199206601",
+  "license": "cc-by-nc",
+  "attribution": "(c) Tony Iwane, some rights reserved (CC BY-NC)",
+  "observed_on": "2024-02-11",
+  "lat": 37.76,
+  "lng": -122.13
+ },
+ {
+  "species_key": "argentine_ant",
+  "status": "invasive",
+  "photo_url": "https://inaturalist-open-data.s3.amazonaws.com/photos/472560337/medium.jpg",
+  "observation_url": "https://www.inaturalist.org/observations/263080768",
+  "license": "cc-by-nc",
+  "attribution": "(c) nic_val, some rights reserved (CC BY-NC)",
+  "observed_on": "2025-02-25",
+  "lat": 38.33,
+  "lng": -122.64
+ },
+ {
+  "species_key": "pavement_ant",
+  "status": "invasive",
+  "photo_url": "https://inaturalist-open-data.s3.amazonaws.com/photos/724335/medium.jpg",
+  "observation_url": "http://www.inaturalist.org/observations/569694",
+  "license": "cc-by",
+  "attribution": "(c) Justin Johnsen, some rights reserved (CC BY)",
+  "observed_on": "2014-03-15",
+  "lat": 38.56,
+  "lng": -121.63
+ },
+ {
+  "species_key": "pavement_ant",
+  "status": "invasive",
+  "photo_url": "https://inaturalist-open-data.s3.amazonaws.com/photos/651217043/medium.jpg",
+  "observation_url": "https://www.inaturalist.org/observations/357069387",
+  "license": "cc0",
+  "attribution": "no rights reserved",
+  "observed_on": "2026-04-26",
+  "lat": 37.37,
+  "lng": -122.02
+ },
+ {
+  "species_key": "fire_ant",
+  "status": "invasive",
+  "photo_url": "https://inaturalist-open-data.s3.amazonaws.com/photos/325648290/medium.jpeg",
+  "observation_url": "https://www.inaturalist.org/observations/186353235",
+  "license": "cc-by-nc",
+  "attribution": "(c) G, some rights reserved (CC BY-NC)",
+  "observed_on": "2023-10-05",
+  "lat": 37.37,
+  "lng": -120.43
+ },
+ {
+  "species_key": "fire_ant",
+  "status": "invasive",
+  "photo_url": "https://inaturalist-open-data.s3.amazonaws.com/photos/608727225/medium.jpg",
+  "observation_url": "https://www.inaturalist.org/observations/335117598",
+  "license": "cc-by-nc",
+  "attribution": "(c) Ben Krongold, some rights reserved (CC BY-NC)",
+  "observed_on": "2018-12-31",
+  "lat": 33.72,
+  "lng": -116.32
+ }
+]
