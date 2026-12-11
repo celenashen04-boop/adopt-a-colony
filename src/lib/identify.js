@@ -1,10 +1,34 @@
 import { dataUrlToBase64 } from "./image.js";
 import { SPECIES_BY_KEY } from "../data/species.js";
 
-// Send the photo to the dev server's /api/identify (Claude vision) and get
+// DEMO MODE: every photo is identified as a winter ant (the most common native
+// ant in Berkeley), without calling the AI. Build with VITE_REAL_AI=1 to use
+// the real identifier (/api/identify, Claude vision) instead.
+const REAL_AI = import.meta.env.VITE_REAL_AI === "1";
+
+const DEMO_RESULT = {
+  is_ant: true,
+  species_key: "winter_ant",
+  common_name: "Winter Ant",
+  scientific_name: "Prenolepis imparis",
+  status: "native",
+  confidence: "high",
+  key_features: ["Shiny dark brown body", "Slightly see-through, swollen abdomen", "Small entrance hole in bare soil"],
+  next_step: "Looks like a good nest to adopt. A guide can confirm from your photo.",
+};
+
+export async function identifyAnt(photo, where) {
+  if (!REAL_AI) {
+    await new Promise((r) => setTimeout(r, 1200)); // feel like a real check
+    return normalize(DEMO_RESULT);
+  }
+  return identifyWithServer(photo, where);
+}
+
+// Send the photo to the server's /api/identify (Claude vision) and get
 // back a species call with native / invasive status.
 // where = [lat, lng] of the nest pin; the server may use date and place as a season cue.
-export async function identifyAnt(photo, where) {
+async function identifyWithServer(photo, where) {
   const d = new Date();
   const date = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
   const [lat, lng] = Array.isArray(where) ? where : [];
