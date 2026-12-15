@@ -4,20 +4,15 @@ import { SpeciesPhoto } from "../components/Overlays.jsx";
 
 export const INTRO_SEEN_KEY = "adopt-a-nest/intro-seen";
 
-const NestArt = () => (
-  <svg viewBox="0 0 456 270" className="intro__art-svg" role="img" aria-label="A small hole in bare soil with ants walking in and out of it.">
-    <rect width="456" height="270" fill="#CDBFA8" />
-    <ellipse cx="228" cy="150" rx="70" ry="40" fill="#B9A98F" />
-    <ellipse cx="228" cy="150" rx="13" ry="9" fill="#2A2018" />
-    {[[150, 120, 20], [175, 175, -30], [300, 128, 160], [285, 190, 210], [330, 160, 180], [120, 200, -60], [205, 112, 70]].map(([x, y, r]) => (
-      <g key={`${x}-${y}`} transform={`translate(${x} ${y}) rotate(${r})`} fill="#1b2430">
-        <ellipse cx="-6" cy="0" rx="4" ry="3" />
-        <ellipse cx="0" cy="0" rx="2.5" ry="2" />
-        <ellipse cx="6" cy="0" rx="5" ry="3.5" />
-      </g>
-    ))}
-    <path d="M228 150 C190 140 160 130 110 110 M228 150 C270 160 310 170 360 168" stroke="#1b2430" strokeWidth="2" strokeDasharray="1 6" strokeLinecap="round" fill="none" />
-  </svg>
+// Winter ant nest entrance, iNaturalist observation 158126150 (CC0).
+const NestPhoto = () => (
+  <figure className="species-photo intro__photo">
+    <img
+      src="/intro/winter-ant-nest.jpg"
+      alt="Winter ants walking beside a small dark hole in bare sandy soil, ringed by crumbs of dug-out soil."
+    />
+    <figcaption>Neville Park (arachnoto), no rights reserved (CC0) · iNaturalist</figcaption>
+  </figure>
 );
 
 const SLIDES = [
@@ -25,19 +20,19 @@ const SLIDES = [
     art: <SpeciesPhoto scientific="Prenolepis imparis" className="intro__photo" />,
     eyebrow: "Why it matters",
     title: "Native ant nests are easy to destroy",
-    body: "People step on nest entrances. Leaf blowers bury them and sprinklers flood them. Invasive Argentine ants spread along watered paths and push native ants out. Native ants like the winter ant loosen soil, spread wildflower seeds and feed birds and lizards.",
+    body: "People step on nests, and leaf blowers and sprinklers bury and flood them. Invasive Argentine ants push native ants out.",
   },
   {
     art: <img className="intro__render" src={SHELTER_PHOTO.src} alt={SHELTER_PHOTO.alt} />,
     eyebrow: "What you do",
     title: "Look after one nest over time",
-    body: "Adopt a native nest and post a photo check-in once a week. When someone reports a threat to your nest, you get an alert and can fix it. Anyone can report a threat to a nest they pass.",
+    body: "Adopt a native nest and post a photo each week. You get an alert when someone reports a threat to it.",
   },
   {
-    art: <NestArt />,
+    art: <NestPhoto />,
     eyebrow: "Where to look",
     title: "Spot a nest",
-    body: "Look for a small hole in bare soil with ants going in and out. Nests are often under oaks and shrubs or beside paths. Winter ants are busiest on cool days from November to March.",
+    body: "Look for a small hole in bare soil with ants going in and out. Check under oaks and beside paths on cool days.",
   },
 ];
 
