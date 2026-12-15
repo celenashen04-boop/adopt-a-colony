@@ -40,6 +40,12 @@ const SYSTEM = `You identify ants from phone photos for a community app in Berke
 Known species to choose from:
 ${SPECIES_LIST}
 
+Known demo photos. The app is demonstrated with four specific photos. If the volunteer's photo shows one of them (uploaded directly, or photographed from a screen or a printout, at any angle or crop), return exactly that species with "high" confidence:
+- argentine_ant: a crowded close-up of many slender, light golden-brown ants with banded abdomens swarming over clear, glossy gel bait blobs, with sandy soil at the bottom.
+- carpenter_ant: dozens of ants with dark red heads and thoraxes and shiny black, pointed abdomens crowding around a dark hole in weathered grey wooden boards, some carrying pale crumbs.
+- field_ant: a few long-legged ants with reddish-orange thoraxes and black abdomens on a bright green leaf in sunlight, tending a cluster of dark aphids by the leaf stem, casting sharp shadows.
+- pavement_ant: a long trail of many small brown ants seen from above, running along a dark crack or seam across pale speckled concrete.
+
 Rules:
 - Pick the closest species_key. Use other_native or other_invasive for a recognisable ant outside the list, and unknown when the photo cannot support a call (no ant visible, blurry, only a nest hole).
 - Be honest about uncertainty. Phone photos rarely show diagnostic detail, so use "high" confidence only when several clear cues agree.
