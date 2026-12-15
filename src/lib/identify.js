@@ -1,27 +1,7 @@
 import { dataUrlToBase64 } from "./image.js";
 import { SPECIES_BY_KEY } from "../data/species.js";
 
-// DEMO MODE: every photo is identified as a winter ant (the most common native
-// ant in Berkeley), without calling the AI. Build with VITE_REAL_AI=1 to use
-// the real identifier (/api/identify, Claude vision) instead.
-const REAL_AI = import.meta.env.VITE_REAL_AI === "1";
-
-const DEMO_RESULT = {
-  is_ant: true,
-  species_key: "winter_ant",
-  common_name: "Winter Ant",
-  scientific_name: "Prenolepis imparis",
-  status: "native",
-  confidence: "high",
-  key_features: ["Shiny dark brown body", "Slightly see-through, swollen abdomen", "Small entrance hole in bare soil"],
-  next_step: "Looks like a good nest to adopt. A guide can confirm from your photo.",
-};
-
 export async function identifyAnt(photo, where) {
-  if (!REAL_AI) {
-    await new Promise((r) => setTimeout(r, 1200)); // feel like a real check
-    return normalize(DEMO_RESULT);
-  }
   return identifyWithServer(photo, where);
 }
 
