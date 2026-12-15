@@ -24,20 +24,20 @@ const SLIDES = [
   {
     art: <SpeciesPhoto scientific="Prenolepis imparis" className="intro__photo" />,
     eyebrow: "Why it matters",
-    title: "Native nests get trampled, buried and pushed out",
-    body: "Nests are stepped on, buried by leaf blowers and flooded by sprinklers, while invasive Argentine ants spread along watered paths. Native ants like the winter ant loosen soil, spread wildflower seeds and feed birds and lizards.",
+    title: "Native ant nests are easy to destroy",
+    body: "People step on nest entrances. Leaf blowers bury them and sprinklers flood them. Invasive Argentine ants spread along watered paths and push native ants out. Native ants like the winter ant loosen soil, spread wildflower seeds and feed birds and lizards.",
   },
   {
     art: <img className="intro__render" src={SHELTER_PHOTO.src} alt={SHELTER_PHOTO.alt} />,
     eyebrow: "What you do",
     title: "Look after one nest over time",
-    body: "Most ant apps stop at naming the ant. Here you adopt a native nest, check on it each week and step in when it’s at risk. Anyone can report a threat to a nest they pass.",
+    body: "Adopt a native nest and post a photo check-in once a week. When someone reports a threat to your nest, you get an alert and can fix it. Anyone can report a threat to a nest they pass.",
   },
   {
     art: <NestArt />,
     eyebrow: "Where to look",
     title: "Spot a nest",
-    body: "Look for a small hole in bare soil with ants going in and out, often under oaks and shrubs or beside paths. Winter ants are busiest on cool days from November to March.",
+    body: "Look for a small hole in bare soil with ants going in and out. Nests are often under oaks and shrubs or beside paths. Winter ants are busiest on cool days from November to March.",
   },
 ];
 
