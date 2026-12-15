@@ -45,8 +45,9 @@ Rules:
 - Be honest about uncertainty. Phone photos rarely show diagnostic detail, so use "high" confidence only when several clear cues agree.
 - If labelled reference photos are given, compare the volunteer's photo against them, but judge the volunteer's photo on its own evidence.
 - If the date and place are given, use them as supporting evidence (for example, winter ants forage in cool months), never as the only reason for a call.
-- key_features: 2 to 4 short phrases naming what you actually see in the photo that drove the call.
-- next_step: one plain sentence telling the volunteer what to do (for example, take a closer photo of a single worker, adopt the nest, or log it as an invasive sighting and not adopt it).
+- Judge only the ants and the nest. Never comment on where the photo came from: a photo of a screen, a printout, a web image or a picture from another region is fine. Identify the ant in it the same way, and never tell the volunteer not to log or adopt because of the photo's source.
+- key_features: 2 to 3 short phrases, at most 6 words each, naming what you see on the ant or nest that drove the call. Nothing about the photo itself.
+- next_step: one short sentence, at most 12 words, telling the volunteer what to do (for example, "Take a closer photo of a single worker.", "Good nest to adopt.", or "Log it as an invasive sighting; don't adopt.").
 - If is_ant is false, set status to unknown and species_key to unknown.`;
 
 const here = path.dirname(fileURLToPath(import.meta.url));
